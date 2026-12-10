@@ -3,7 +3,7 @@ package app.klar.ai
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -18,9 +19,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -33,147 +35,78 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Void = Color(0xFF0A0503)
-private val Panel = Color(0xCC140A05)
-private val Orange = Color(0xFFFF7518)
-private val Red = Color(0xFFB31B1B)
-private val Gold = Color(0xFFFFDB58)
-private val Ink = Color(0xFFF9F5F0)
-private val Muted = Color(0xFFA09590)
-private val Mono = FontFamily(Font(app.klar.ai.R.font.space_grotesk))
+private val Background = Color(0xFF101112)
+private val SurfaceLow = Color(0xFF191A1C)
+private val Surface = Color(0xFF222427)
+private val SurfaceHigh = Color(0xFF2B2E31)
+private val Primary = Color(0xFFFFB59D)
+private val OnPrimary = Color(0xFF561F12)
+private val Secondary = Color(0xFFD6C2BC)
+private val Tertiary = Color(0xFFE8C178)
+private val OnSurface = Color(0xFFF4F0EE)
+private val Muted = Color(0xFFB7AAA6)
+private val Error = Color(0xFFFFB4AB)
+private val Display = FontFamily(Font(app.klar.ai.R.font.space_grotesk))
 private val Body = FontFamily(Font(app.klar.ai.R.font.inter))
 
-class KlarActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { KlarTheme { KlarApp() } }
-    }
-}
+class KlarActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { KlarTheme { KlarApp() } } } }
 
-@Composable private fun KlarTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Gold, background = Void, surface = Panel, onBackground = Ink, onSurface = Ink), typography = Typography(bodyLarge = LocalTextStyle.current.copy(fontFamily = Body))) { content() }
-}
+@Composable private fun KlarTheme(content: @Composable () -> Unit) { MaterialTheme(colorScheme = darkColorScheme(background = Background, surface = Surface, surfaceContainer = SurfaceLow, surfaceContainerHigh = SurfaceHigh, primary = Primary, onPrimary = OnPrimary, secondary = Secondary, tertiary = Tertiary, onBackground = OnSurface, onSurface = OnSurface, onSurfaceVariant = Muted, error = Error), shapes = Shapes(extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(18.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(32.dp)), typography = Typography(bodyLarge = LocalTextStyle.current.copy(fontFamily = Body))) { content() } }
 
 @Composable private fun KlarApp() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val store = remember { LocalStore(context) }
-    var settings by remember { mutableStateOf(store.settings()) }
-    var screen by remember { mutableIntStateOf(0) }
-    if (!settings.onboarded) {
-        Welcome(onComplete = { name, provider, model, key -> store.completeOnboarding(name, provider, model, key); settings = store.settings() })
-        return
-    }
-    Scaffold(containerColor = Void, bottomBar = { FloatingNav(screen) { screen = it } }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (screen) {
-                0 -> Home(settings, store)
-                1 -> Chat(settings, store)
-                2 -> Memory(settings, store)
-                3 -> Settings(settings, store) { settings = store.settings() }
-            }
-        }
-    }
+    val context = androidx.compose.ui.platform.LocalContext.current; val store = remember { LocalStore(context) }; var settings by remember { mutableStateOf(store.settings()) }; var tab by remember { mutableIntStateOf(0) }
+    if (!settings.onboarded) { Welcome { name, provider, model, key -> store.completeOnboarding(name, provider, model, key); settings = store.settings() }; return }
+    Scaffold(containerColor = Background, bottomBar = { FloatingNav(tab) { tab = it } }) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { when (tab) { 0 -> Home(settings, store) ; 1 -> Chat(settings, store) ; 2 -> Learn(settings, store) ; else -> Settings(settings, store) { settings = store.settings() } } } }
 }
 
 @Composable private fun Welcome(onComplete: (String, Provider, String, String) -> Unit) {
-    var step by remember { mutableIntStateOf(0) }
-    var name by remember { mutableStateOf("") }
-    var provider by remember { mutableStateOf(Provider.GEMINI) }
-    var model by remember { mutableStateOf(Provider.GEMINI.defaultModel) }
-    var key by remember { mutableStateOf("") }
-    val scroll = rememberScrollState()
-    Column(Modifier.fillMaxSize().background(Void).verticalScroll(scroll).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (step == 0) Arrangement.Center else Arrangement.Top) {
-        Text("KLAR", color = Orange, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 42.sp, letterSpacing = 4.sp)
-        Text(if (step == 0) "A PRIVATE AI COMPANION" else "MAKE IT YOURS", color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp))
-        Spacer(Modifier.height(28.dp))
-        if (step == 0) {
-            Text("Your conversations become a mirror that learns your rhythm.", color = Ink, fontFamily = Body, fontSize = 18.sp, lineHeight = 27.sp, textAlign = TextAlign.Center)
-            Text("KLAR keeps your key, history, and personal context on this device. You choose the AI provider.", color = Muted, fontFamily = Body, fontSize = 13.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
-            Spacer(Modifier.height(30.dp)); ActionButton("BEGIN SETUP") { step = 1 }
-        } else {
-            Field(name, { name = it }, "Your name", "What should KLAR call you?")
-            Spacer(Modifier.height(18.dp)); Text("CHOOSE YOUR PROVIDER", color = Gold, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.5.sp, modifier = Modifier.align(Alignment.Start))
-            ProviderPicker(provider) { provider = it; model = it.defaultModel }
-            Field(model, { model = it }, "Model", provider.defaultModel)
-            Field(key, { key = it }, "API key", provider.hint, secret = true)
-            Text("Your key is encrypted with Android Keystore and stored only on this device. KLAR sends it directly to the provider you selected. It is never sent to our servers.", color = Muted, fontFamily = Body, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
-            Spacer(Modifier.height(22.dp)); ActionButton("OPEN MY KLAR", enabled = name.isNotBlank() && key.isNotBlank()) { onComplete(name, provider, model, key) }
-        }
-        Text("NO ACCOUNT · LOCAL MEMORY · YOUR PROVIDER", color = Muted, fontFamily = Mono, fontSize = 9.sp, letterSpacing = 1.1.sp, modifier = Modifier.padding(top = 28.dp))
+    var name by remember { mutableStateOf("") }; var provider by remember { mutableStateOf(Provider.GEMINI) }; var model by remember { mutableStateOf(provider.defaultModel) }; var key by remember { mutableStateOf("") }; var page by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (page == 0) Arrangement.Center else Arrangement.Top) {
+        SoulMark(Modifier.size(92.dp)); Text("KLAR", color = Primary, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 38.sp, letterSpacing = 3.sp, modifier = Modifier.padding(top = 12.dp)); Text("YOUR GERMAN FRIEND", color = Tertiary, fontFamily = Display, fontSize = 11.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 5.dp))
+        if (page == 0) { Text("Learn German through stories, real conversation, and the words you actually need.", color = OnSurface, fontFamily = Body, fontSize = 19.sp, lineHeight = 27.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 28.dp)); Text("KLAR mixes structured courses, natural videos, story practice, and spaced vocabulary into a path that changes around you.", color = Muted, fontFamily = Body, fontSize = 13.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 13.dp)); Spacer(Modifier.height(28.dp)); PrimaryButton("START LEARNING") { page = 1 } }
+        else { Field(name, { name = it }, "Your name", "What should your German friend call you?"); Text("Choose an AI provider. Your key stays encrypted on this device and is sent only to that provider.", color = Muted, fontFamily = Body, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 14.dp)); ProviderPicker(provider) { provider = it; model = it.defaultModel }; Field(model, { model = it }, "Model", provider.defaultModel); Field(key, { key = it }, "API key", provider.hint, true); Spacer(Modifier.height(18.dp)); PrimaryButton("OPEN KLAR", name.isNotBlank() && key.isNotBlank()) { onComplete(name, provider, model, key) } }
+        Text("STORIES · CONVERSATION · VOCABULARY · A1 → C1", color = Muted, fontFamily = Display, fontSize = 9.sp, letterSpacing = 1.1.sp, modifier = Modifier.padding(top = 26.dp))
     }
 }
 
 @Composable private fun Home(settings: KlarSettings, store: LocalStore) {
-    val messages = store.messages(); val memory = store.memory()
+    val sessions = store.sessions(); val messages = store.messages(); val memory = store.memory()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp)) {
-        Text("HOME", color = Muted, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 2.sp)
-        Text(greeting(settings.name), color = Ink, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 29.sp, modifier = Modifier.padding(top = 6.dp))
-        Text("Your private space is ready.", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            StatCard("LEVEL", if (messages.isEmpty()) "FRESH" else "AWAKE", Orange, Modifier.weight(1f))
-            StatCard("CHATS", messages.count { it.role == "user" }.toString(), Gold, Modifier.weight(1f))
-            StatCard("MEMORY", memory.size.toString(), Red, Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(16.dp)); GlassCard {
-            Text("YOUR CURRENT THREAD", color = Orange, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.4.sp)
-            Text(if (messages.isEmpty()) "Start a conversation and KLAR will begin learning your rhythm." else messages.last().text.take(150), color = Ink, fontFamily = Body, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 10.dp))
-            Text("${settings.provider.title} · ${settings.model}", color = Muted, fontFamily = Mono, fontSize = 9.sp, modifier = Modifier.padding(top = 14.dp))
-        }
-        Spacer(Modifier.height(16.dp)); GlassCard {
-            Text("ALIVE SIGNAL", color = Gold, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.4.sp)
-            Text("KLAR notices patterns locally: the words you return to, the tone you use, and the context you keep bringing back.", color = Muted, fontFamily = Body, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 10.dp))
-            Text("${memory.size} personal signals stored on this device", color = Gold, fontFamily = Mono, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp))
-        }
+        Row(verticalAlignment = Alignment.CenterVertically) { SoulMark(Modifier.size(44.dp)); Column(Modifier.padding(start = 12.dp)) { Text("KLAR", color = Primary, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 1.5.sp); Text("German, made personal", color = Muted, fontFamily = Body, fontSize = 11.sp) } }
+        Text(greeting(settings.name), color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 28.sp, modifier = Modifier.padding(top = 28.dp)); Text("Let’s make a little German feel natural today.", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
+        Spacer(Modifier.height(22.dp)); GlassCard { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("YOUR GERMAN", color = Muted, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp); Text("${settings.level} · Beginner", color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 23.sp, modifier = Modifier.padding(top = 8.dp)); Text("Building a living vocabulary", color = Secondary, fontFamily = Body, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp)) }; Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(68.dp).border(5.dp, Primary.copy(alpha = .25f), CircleShape).padding(5.dp).border(4.dp, Primary, CircleShape), contentAlignment = Alignment.Center) { Text("A1", color = Primary, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp) }; Text("start", color = Muted, fontFamily = Body, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)) } } }
+        Spacer(Modifier.height(12.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) { StatCard("WORDS", settings.wordsLearned.toString(), Primary, Modifier.weight(1f)); StatCard("CHATS", sessions.size.toString(), Tertiary, Modifier.weight(1f)); StatCard("MEMORY", memory.size.toString(), Secondary, Modifier.weight(1f)) }
+        Spacer(Modifier.height(18.dp)); Text("CONTINUE YOUR PATH", color = Muted, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.6.sp); StoryCard("A little story for today", "Im Café · asking for what you need", "STORY")
+        StoryCard("Talk like a real person", "A relaxed conversation with gentle corrections", "CHAT")
+        StoryCard("Remember what matters", "${memory.size} personal words and signals saved locally", "VOCABULARY")
+        Spacer(Modifier.height(8.dp)); Text("${messages.size} messages in your current conversation · ${settings.provider.title} connected", color = Muted, fontFamily = Display, fontSize = 9.sp, modifier = Modifier.padding(bottom = 12.dp))
     }
 }
 
 @Composable private fun Chat(settings: KlarSettings, store: LocalStore) {
-    val scope = rememberCoroutineScope(); var input by remember { mutableStateOf("") }; var messages by remember { mutableStateOf(store.messages()) }; var busy by remember { mutableStateOf(false) }; var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope(); var session by remember { mutableStateOf(store.currentSession()) }; var input by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var error by remember { mutableStateOf<String?>(null) }; var historyOpen by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) { Text("KLAR", color = Orange, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 20.sp, letterSpacing = 2.sp); Text("YOUR ALTER EGO, IN YOUR LANGUAGE", color = Muted, fontFamily = Mono, fontSize = 9.sp, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 3.dp)) }
-        HorizontalDivider(color = Orange.copy(alpha = .12f))
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
-            if (messages.isEmpty()) item { EmptyChat(settings.name) }
-            items(messages) { MessageBubble(it) }
-            if (busy) item { Text("KLAR is thinking…", color = Gold, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.padding(14.dp)) }
-        }
-        error?.let { Text(it, color = Color(0xFFFF8F7A), fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) }
-        Row(Modifier.padding(12.dp).clip(RoundedCornerShape(25.dp)).background(Panel).border(1.dp, Orange.copy(alpha = .32f), RoundedCornerShape(25.dp)).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextField(value = input, onValueChange = { input = it }, placeholder = { Text("Tell KLAR what is on your mind…", color = Muted, fontSize = 13.sp) }, modifier = Modifier.weight(1f), colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), singleLine = false)
-            TextButton(enabled = input.isNotBlank() && !busy, onClick = { val prompt = input.trim(); input = ""; busy = true; error = null; val user = StoredMessage("user", prompt); messages = messages + user; store.addMessages(user); store.addMemory("User wrote: ${prompt.take(220)}"); scope.launch { val result = withContext(Dispatchers.IO) { ProviderClient().ask(settings.provider, settings.model, store.apiKey(), prompt, store.memory().joinToString("\n")) }; result.onSuccess { answer -> val bot = StoredMessage("assistant", answer); store.addMessages(bot); messages = messages + bot }.onFailure { error = it.message ?: "Something went wrong." }; busy = false } }) { Text("SEND", color = Orange, fontFamily = Mono, fontSize = 10.sp) }
-        }
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { SoulMark(Modifier.size(42.dp)); Column(Modifier.weight(1f).padding(start = 10.dp)) { Text("${session.title}", color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("KLAR · your German friend", color = Muted, fontFamily = Display, fontSize = 9.sp, letterSpacing = .8.sp) }; TextButton(onClick = { session = store.createNewSession() }) { Text("+ NEW", color = Primary, fontFamily = Display, fontSize = 10.sp) }; TextButton(onClick = { historyOpen = !historyOpen }) { Text("HISTORY", color = Secondary, fontFamily = Display, fontSize = 10.sp) } }
+        if (historyOpen) { Surface(color = SurfaceHigh, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), shape = RoundedCornerShape(22.dp)) { Column(Modifier.padding(8.dp)) { store.sessions().take(8).forEach { s -> Text(s.title, color = if (s.id == session.id) Primary else OnSurface, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clickable { store.selectSession(s.id); session = s; historyOpen = false }.padding(12.dp)) } } } }
+        HorizontalDivider(color = Secondary.copy(alpha = .12f)); LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), contentPadding = PaddingValues(vertical = 16.dp)) { if (session.messages.isEmpty()) item { EmptyChat(settings.name) }; items(session.messages) { MessageBubble(it) }; if (busy) item { Text("KLAR is finding the right words…", color = Tertiary, fontFamily = Display, fontSize = 11.sp, modifier = Modifier.padding(14.dp)) } }
+        error?.let { Text(it, color = Error, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) }
+        Row(Modifier.padding(12.dp).clip(RoundedCornerShape(28.dp)).background(Surface).border(1.dp, Secondary.copy(alpha = .22f), RoundedCornerShape(28.dp)).padding(start = 14.dp, end = 7.dp), verticalAlignment = Alignment.CenterVertically) { TextField(input, { input = it }, placeholder = { Text("Say something in English or Deutsch…", color = Muted, fontSize = 13.sp) }, modifier = Modifier.weight(1f), colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), singleLine = false); TextButton(enabled = input.isNotBlank() && !busy, onClick = { val prompt = input.trim(); input = ""; busy = true; error = null; val user = StoredMessage("user", prompt); store.addMessages(user); session = store.currentSession(); store.addMemory("Learner said: ${prompt.take(220)}"); scope.launch { val result = withContext(Dispatchers.IO) { ProviderClient().ask(settings.provider, settings.model, store.apiKey(), prompt, store.memory().joinToString("\n")) }; result.onSuccess { answer -> store.addMessages(StoredMessage("assistant", answer)); session = store.currentSession() }.onFailure { error = it.message ?: "KLAR could not answer right now." }; busy = false } }) { Text("SEND", color = Primary, fontFamily = Display, fontSize = 10.sp) } }
     }
 }
 
-@Composable private fun Memory(settings: KlarSettings, store: LocalStore) {
-    val memory = store.memory()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text("MEMORY", color = Ink, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 26.sp); Text("Local signals that help KLAR feel made for you.", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 20.dp))
-        if (memory.isEmpty()) GlassCard { Text("Nothing saved yet.", color = Ink, fontFamily = Body); Text("Your recurring words, context, and style cues will appear here after you chat.", color = Muted, fontFamily = Body, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
-        else memory.asReversed().forEach { GlassCard(Modifier.padding(bottom = 9.dp)) { Text(it, color = Ink, fontFamily = Body, fontSize = 13.sp, lineHeight = 19.sp) } }
-    }
-}
+@Composable private fun Learn(settings: KlarSettings, store: LocalStore) { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) { Text("LEARN", color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 28.sp); Text("A path that mixes the best ways to learn.", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 20.dp)); SectionCard("STORIES", "Nicos Weg-style scenes", "Learn words inside a situation, then ask KLAR to continue the story.", Primary); SectionCard("CONVERSATION", "Easy German energy", "Practice the casual German people actually use, with corrections that do not interrupt you.", Tertiary); SectionCard("UNDERSTAND", "Language Transfer thinking", "When grammar feels strange, KLAR explains the pattern so it sticks.", Secondary); SectionCard("REMEMBER", "Anki + frequency vocabulary", "Save the words that matter to you and bring them back at the right moment.", Primary); SectionCard("PRACTICE", "Seedlang-style context", "Short prompts, useful phrases, and personal examples from your own life.", Tertiary); Text("KLAR does not force a single course. It chooses the next useful step from your level, conversations, mistakes, and interests.", color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp, bottom = 18.dp)) } }
 
-@Composable private fun Settings(settings: KlarSettings, store: LocalStore, refresh: () -> Unit) {
-    var provider by remember(settings.provider) { mutableStateOf(settings.provider) }; var model by remember(settings.model) { mutableStateOf(settings.model) }; var key by remember { mutableStateOf("") }; var showKey by remember { mutableStateOf(false) }; var tone by remember(settings.tone) { mutableStateOf(settings.tone) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text("SETTINGS", color = Ink, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 26.sp); Text("Quiet controls for a private companion.", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 18.dp))
-        GlassCard { Text("AI PROVIDER", color = Orange, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.4.sp); ProviderPicker(provider) { provider = it; model = it.defaultModel }; Field(model, { model = it }, "Model", provider.defaultModel); Field(key, { key = it }, "Replace API key", provider.hint, secret = !showKey); Row(verticalAlignment = Alignment.CenterVertically) { Text("Show key while editing", color = Muted, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.weight(1f)); Switch(showKey, { showKey = it }) }; ActionButton("SAVE PROVIDER", enabled = key.isNotBlank()) { store.updateProvider(provider, model, key); key = ""; refresh() } }
-        Spacer(Modifier.height(12.dp)); GlassCard { Text("PERSONAL STYLE", color = Gold, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.4.sp); Text("KLAR’s response posture", color = Muted, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(top = 9.dp)); Field(tone, { tone = it }, "Tone", "Warm, concise, reflective"); ActionButton("SAVE STYLE") { store.updateTone(tone); refresh() } }
-        Spacer(Modifier.height(12.dp)); GlassCard { Text("PRIVACY", color = Red, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.4.sp); Text("Your API key is encrypted with Android Keystore. Conversations and memory stay in app-private storage. KLAR has no account system and does not send data to a KLAR server.", color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp)); Text("Stored locally · ${store.messages().size} messages · ${store.memory().size} signals", color = Gold, fontFamily = Mono, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp)) }
-        Spacer(Modifier.height(12.dp)); GlassCard { Text("NUDGE", color = Orange, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.4.sp); Text("Allow KLAR to send a short local notification shaped by your recent context and tone.", color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 9.dp)); Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) { Text("Personalized reminders", color = Ink, fontFamily = Body, fontSize = 12.sp, modifier = Modifier.weight(1f)); Switch(settings.notifications, { store.updateNotifications(it); refresh() }) } }
-    }
-}
+@Composable private fun Settings(settings: KlarSettings, store: LocalStore, refresh: () -> Unit) { var provider by remember(settings.provider) { mutableStateOf(settings.provider) }; var model by remember(settings.model) { mutableStateOf(settings.model) }; var key by remember { mutableStateOf("") }; var tone by remember(settings.tone) { mutableStateOf(settings.tone) }; Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) { Text("SETTINGS", color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 28.sp); Text("Keep KLAR tuned to how you learn.", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 18.dp)); GlassCard { Text("AI PROVIDER", color = Primary, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp); ProviderPicker(provider) { provider = it; model = it.defaultModel }; Field(model, { model = it }, "Model", provider.defaultModel); Field(key, { key = it }, "Replace API key", provider.hint, true); PrimaryButton("SAVE PROVIDER", key.isNotBlank()) { store.updateProvider(provider, model, key); key = ""; refresh() } }; Spacer(Modifier.height(12.dp)); GlassCard { Text("YOUR TEACHING STYLE", color = Tertiary, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp); Text("How should KLAR teach you?", color = Muted, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(top = 9.dp)); Field(tone, { tone = it }, "Style", "Friendly, patient, encouraging"); PrimaryButton("SAVE STYLE") { store.updateTone(tone); refresh() } }; Spacer(Modifier.height(12.dp)); GlassCard { Text("PRIVATE BY DESIGN", color = Secondary, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp); Text("Your key, conversations, and vocabulary remain in this app’s private storage. KLAR has no account and no KLAR server.", color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 9.dp)); Text("${store.sessions().size} conversations · ${store.memory().size} saved signals", color = Tertiary, fontFamily = Display, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp)) } } }
 
-@Composable private fun ProviderPicker(selected: Provider, onSelect: (Provider) -> Unit) { var expanded by remember { mutableStateOf(false) }; Box { OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = .35f))) { Text("${selected.title} · ${selected.hint}", fontFamily = Body, fontSize = 12.sp) }; DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) { Provider.values().forEach { p -> DropdownMenuItem(text = { Text(p.title) }, onClick = { onSelect(p); expanded = false }) } } } }
-
-@Composable private fun Field(value: String, onChange: (String) -> Unit, label: String, placeholder: String, secret: Boolean = false) { OutlinedTextField(value, onChange, label = { Text(label) }, placeholder = { Text(placeholder) }, singleLine = true, visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None, keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Orange, unfocusedBorderColor = Orange.copy(alpha = .25f), focusedLabelColor = Orange, cursorColor = Orange)) }
-
-@Composable private fun ActionButton(label: String, enabled: Boolean = true, onClick: () -> Unit) { Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(25.dp), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Void, disabledContainerColor = Orange.copy(alpha = .25f))) { Text(label, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.3.sp) } }
-@Composable private fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) { Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Orange.copy(alpha = .12f), RoundedCornerShape(22.dp)).padding(17.dp), content = content) }
-@Composable private fun StatCard(label: String, value: String, color: Color, modifier: Modifier) { Column(modifier.clip(RoundedCornerShape(17.dp)).background(Panel).border(1.dp, color.copy(alpha = .24f), RoundedCornerShape(17.dp)).padding(13.dp)) { Text(label, color = Muted, fontFamily = Mono, fontSize = 8.sp, letterSpacing = 1.sp); Text(value, color = color, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 10.dp)) } }
-@Composable private fun MessageBubble(message: StoredMessage) { Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = if (message.role == "user") Arrangement.End else Arrangement.Start) { Text(message.text, color = Ink, fontFamily = Body, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(18.dp)).background(if (message.role == "user") Orange.copy(alpha = .16f) else Color.White.copy(alpha = .04f)).padding(13.dp)) } }
-@Composable private fun EmptyChat(name: String) { Column(Modifier.fillMaxWidth().padding(top = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text("HELLO, ${name.uppercase()}", color = Gold, fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.4.sp); Text("What should we notice today?", color = Ink, fontFamily = Body, fontSize = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)); Text("KLAR will remember the useful parts locally and adapt to your way of speaking.", color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp)) } }
-@Composable private fun FloatingNav(selected: Int, onSelect: (Int) -> Unit) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(64.dp).clip(RoundedCornerShape(32.dp)).background(Color(0xF21E120D)).border(1.dp, Orange.copy(alpha = .18f), RoundedCornerShape(32.dp)).padding(6.dp), horizontalArrangement = Arrangement.SpaceEvenly) { listOf("HOME", "CHAT", "MEMORY", "SETTINGS").forEachIndexed { i, label -> Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(25.dp)).background(if (i == selected) Orange.copy(alpha = .18f) else Color.Transparent).clickable { onSelect(i) }, contentAlignment = Alignment.Center) { Text(label, color = if (i == selected) Orange else Muted, fontFamily = Mono, fontSize = 9.sp, letterSpacing = .6.sp) } } } }
-private fun greeting(name: String): String { val h = java.time.LocalTime.now().hour; val prefix = when { h < 5 -> "Rest well"; h < 12 -> "Good morning"; h < 17 -> "Good afternoon"; else -> "Good evening" }; return "$prefix, ${name.ifBlank { "friend" }}" }
+@Composable private fun SoulMark(modifier: Modifier = Modifier) { Canvas(modifier) { val c = size.minDimension / 2; drawCircle(Primary.copy(alpha = .14f), c); drawArc(Primary, 215f, 110f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round)); drawArc(Primary, -25f, 110f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round)); drawCircle(Tertiary, c * .19f, androidx.compose.ui.geometry.Offset(c, c * .92f)); drawLine(Primary, androidx.compose.ui.geometry.Offset(c, c * .35f), androidx.compose.ui.geometry.Offset(c, c * .67f), 3.dp.toPx(), StrokeCap.Round) } }
+@Composable private fun FloatingNav(selected: Int, onSelect: (Int) -> Unit) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(64.dp).clip(CircleShape).background(Surface).border(1.dp, Secondary.copy(alpha = .16f), CircleShape).padding(6.dp), horizontalArrangement = Arrangement.SpaceEvenly) { listOf("HOME", "CHAT", "LEARN", "SETTINGS").forEachIndexed { i, label -> Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if (i == selected) Secondary.copy(alpha = .22f) else Color.Transparent).clickable { onSelect(i) }, contentAlignment = Alignment.Center) { Text(label, color = if (i == selected) OnSurface else Muted, fontFamily = Display, fontSize = 9.sp, letterSpacing = .5.sp) } } } }
+@Composable private fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) { Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Surface).padding(18.dp), content = content) }
+@Composable private fun StatCard(label: String, value: String, color: Color, modifier: Modifier) { Column(modifier.clip(RoundedCornerShape(18.dp)).background(SurfaceLow).padding(13.dp)) { Text(label, color = Muted, fontFamily = Display, fontSize = 8.sp, letterSpacing = 1.sp); Text(value, color = color, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 10.dp)) } }
+@Composable private fun StoryCard(title: String, subtitle: String, tag: String) { GlassCard(Modifier.padding(top = 10.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(tag, color = Primary, fontFamily = Display, fontSize = 9.sp, letterSpacing = 1.2.sp); Text(title, color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp)); Text(subtitle, color = Muted, fontFamily = Body, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }; Text("›", color = Primary, fontFamily = Display, fontSize = 28.sp) } } }
+@Composable private fun SectionCard(label: String, title: String, body: String, color: Color) { GlassCard(Modifier.padding(bottom = 10.dp)) { Text(label, color = color, fontFamily = Display, fontSize = 9.sp, letterSpacing = 1.3.sp); Text(title, color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 7.dp)); Text(body, color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 5.dp)) } }
+@Composable private fun MessageBubble(message: StoredMessage) { Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = if (message.role == "user") Arrangement.End else Arrangement.Start) { Text(message.text, color = OnSurface, fontFamily = Body, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.widthIn(max = 315.dp).clip(RoundedCornerShape(20.dp)).background(if (message.role == "user") Primary.copy(alpha = .20f) else Surface).padding(14.dp)) } }
+@Composable private fun EmptyChat(name: String) { Column(Modifier.fillMaxWidth().padding(top = 66.dp), horizontalAlignment = Alignment.CenterHorizontally) { SoulMark(Modifier.size(70.dp)); Text("Hallo, ${name.ifBlank { "Freund" }}", color = OnSurface, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 23.sp, modifier = Modifier.padding(top = 14.dp)); Text("Tell me about your day. I’ll help you say it in German.", color = Muted, fontFamily = Body, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(12.dp)) } }
+@Composable private fun ProviderPicker(selected: Provider, onSelect: (Provider) -> Unit) { var expanded by remember { mutableStateOf(false) }; Box { OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = OnSurface), border = androidx.compose.foundation.BorderStroke(1.dp, Secondary.copy(alpha = .3f))) { Text("${selected.title} · ${selected.hint}", fontFamily = Body, fontSize = 12.sp) }; DropdownMenu(expanded, { expanded = false }) { Provider.values().forEach { p -> DropdownMenuItem(text = { Text(p.title) }, onClick = { onSelect(p); expanded = false }) } } } }
+@Composable private fun Field(value: String, onChange: (String) -> Unit, label: String, placeholder: String, secret: Boolean = false) { OutlinedTextField(value, onChange, label = { Text(label) }, placeholder = { Text(placeholder) }, singleLine = true, visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None, keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Primary, unfocusedBorderColor = Secondary.copy(alpha = .24f), focusedLabelColor = Primary, cursorColor = Primary)) }
+@Composable private fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) { Button(onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(25.dp), colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = OnPrimary, disabledContainerColor = Primary.copy(alpha = .25f))) { Text(label, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.2.sp) } }
+private fun greeting(name: String): String { val h = java.time.LocalTime.now().hour; val prefix = when { h < 5 -> "Gute Nacht"; h < 12 -> "Guten Morgen"; h < 17 -> "Guten Tag"; else -> "Guten Abend" }; return "$prefix, ${name.ifBlank { "Freund" }}" }
