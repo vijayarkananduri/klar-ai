@@ -294,32 +294,43 @@ private fun KlarApp() {
             containerColor = Night,
             bottomBar = {
                 if (selectedTab != 3 && !keyboardVisible) {
-                    NavigationBar(containerColor = Surface0, tonalElevation = 6.dp) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(40.dp))
+                            .background(Surface1)
+                            .border(1.dp, Surface2, RoundedCornerShape(40.dp))
+                            .padding(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         val icons = listOf(R.drawable.ic_base, R.drawable.ic_chat, R.drawable.ic_learn)
                         labels.forEachIndexed { index, label ->
                             val iconSize by animateDpAsState(
-                                targetValue = if (selectedTab == index) 25.dp else 19.dp,
+                                targetValue = if (selectedTab == index) 23.dp else 20.dp,
                                 label = "navigationIconSize"
                             )
-                            NavigationBarItem(
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(icons[index]),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(iconSize)
-                                    )
-                                },
-                                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                                alwaysShowLabel = false,
-                                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-                                    selectedIconColor = AmberBright,
-                                    selectedTextColor = Ink,
-                                    indicatorColor = Wine,
-                                    unselectedIconColor = Quiet
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 58.dp)
+                                    .clip(RoundedCornerShape(34.dp))
+                                    .background(if (selectedTab == index) Wine else Color.Transparent)
+                                    .clickable { selectedTab = index }
+                                    .padding(vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(icons[index]),
+                                    contentDescription = label,
+                                    tint = if (selectedTab == index) AmberBright else Quiet,
+                                    modifier = Modifier.size(iconSize)
                                 )
-                            )
+                                if (selectedTab == index) {
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = Ink, modifier = Modifier.padding(top = 2.dp))
+                                }
+                            }
                         }
                     }
                 }
@@ -559,100 +570,138 @@ private fun Home(
     val sessions = store.sessions()
     val current = store.currentSession()
     val allMessages = sessions.flatMap { it.messages }
-    val greeting = greeting(settings.name)
-    val hasConversation = current.messages.isNotEmpty()
+    val name = settings.name.ifBlank { "friend" }
+    val levelName = when (settings.level.uppercase()) {
+        "A1" -> "Beginner"
+        "A2" -> "Elementary"
+        "B1" -> "Intermediate"
+        "B2" -> "Upper intermediate"
+        "C1" -> "Advanced"
+        "C2" -> "Proficient"
+        else -> "Your level"
+    }
+    val storyPrompt = "Tell me a short, warm A1 German story set in a café. Keep the German simple, explain a few useful words in English, and ask one gentle question at the end."
+    val conversationPrompt = "Have a relaxed ${settings.level} German conversation with me about my day. Ask one question at a time and correct only the most useful mistake."
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)) {
         BrandHeader(settings.larpMode, onOpenSettings)
-        Spacer(Modifier.height(30.dp))
-        Text(greeting, style = MaterialTheme.typography.headlineLarge, color = Ink)
+        Spacer(Modifier.height(26.dp))
+        Text(greeting(name), style = MaterialTheme.typography.headlineLarge, color = Ink)
         Text(
-            if (settings.larpMode) "Ready for one small quest?" else "Let's make one useful German moment.",
+            if (settings.larpMode) "One small quest for today." else "A small, useful German step for today.",
             style = MaterialTheme.typography.bodyLarge,
             color = Soft,
-            modifier = Modifier.padding(top = 7.dp)
+            modifier = Modifier.padding(top = 6.dp)
         )
-        Spacer(Modifier.height(24.dp))
 
         Card(
             onClick = onContinue,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
             shape = RoundedCornerShape(30.dp),
-            colors = CardDefaults.cardColors(containerColor = Surface1),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            colors = CardDefaults.cardColors(containerColor = Wine),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
-            Column(Modifier.padding(horizontal = 22.dp, vertical = 21.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(Wine), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_chat), contentDescription = null, tint = AmberBright, modifier = Modifier.size(24.dp))
-                    }
-                    Column(Modifier.weight(1f).padding(start = 15.dp, end = 8.dp)) {
-                        Text(
-                            when {
-                                settings.larpMode && hasConversation -> "Return to the tavern"
-                                settings.larpMode -> "Open the tavern door"
-                                hasConversation -> "Pick up your conversation"
-                                else -> "Start with one small line"
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Ink
-                        )
-                        Text(
-                            if (hasConversation) current.title else "No catch-up needed. Begin wherever you are.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Soft,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                    Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = "Open chat", tint = AmberBright, modifier = Modifier.size(24.dp))
-                }
-                Spacer(Modifier.height(16.dp))
+            Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
+                Text(if (settings.larpMode) "YOUR NEXT QUEST" else "YOUR GERMAN", style = MaterialTheme.typography.labelLarge, color = Soft, letterSpacing = 1.5.sp)
                 Text(
-                    if (settings.larpMode) "A QUIET PLACE TO PRACTISE" else "YOUR NEXT GERMAN MOMENT",
-                    style = MaterialTheme.typography.labelMedium,
+                    "${settings.level.uppercase()} · $levelName",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+                Text(
+                    if (current.messages.isEmpty()) "Building words you can actually use" else "Pick up where your conversation left off",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Soft,
+                    modifier = Modifier.padding(top = 3.dp)
+                )
+                Text(
+                    if (current.messages.isEmpty()) "START A CHAT  →" else "CONTINUE  →",
+                    style = MaterialTheme.typography.labelLarge,
                     color = AmberBright,
-                    letterSpacing = 1.1.sp
+                    letterSpacing = 1.1.sp,
+                    modifier = Modifier.padding(top = 17.dp)
                 )
             }
         }
 
-        Text(
-            if (settings.larpMode) "A couple of easy quests" else "A couple of easy starts",
-            style = MaterialTheme.typography.titleLarge,
-            color = Ink,
-            modifier = Modifier.padding(top = 30.dp, bottom = 4.dp)
-        )
-        Text(
-            if (settings.larpMode) "Pick one. The German stays clear and useful." else "Choose what sounds fun. You can change the prompt before sending.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Soft
-        )
-        PracticeCard(
-            R.drawable.ic_spark,
-            if (settings.larpMode) "A café quest" else "Café courage",
-            if (settings.larpMode) "Order something small. Keep it simple." else "Order something small and sound like yourself.",
-            AmberBright
-        ) {
-            onPractice(if (settings.larpMode)
-                "Start a playful but low-pressure A1 German café scene. Let me order a drink, keep German clear, and ask one question at a time. Correct gently."
-            else
-                "Start a short A1 German café scene. Let me order a drink, use natural simple phrases, and ask one question at a time. Correct gently.")
-        }
-        PracticeCard(
-            R.drawable.ic_chat,
-            if (settings.larpMode) "A day in the guild" else "How was your day?",
-            if (settings.larpMode) "A little role-play, with natural German." else "A little conversation, no classroom voice.",
-            Honey
-        ) {
-            onPractice(if (settings.larpMode)
-                "Have a relaxed, lightly role-played A1 German conversation about my day as an adventurer. Keep the German natural, ask one question at a time, and correct only the most useful mistake."
-            else
-                "Have a relaxed A1 German conversation with me about my day. Ask one question at a time and correct only the most useful mistake.")
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HomeStatCard("NOTES", settings.memoryCount.toString(), Sage, Modifier.weight(1f))
+            HomeStatCard("CHATS", sessions.size.toString(), Honey, Modifier.weight(1f))
+            HomeStatCard("MESSAGES", allMessages.size.toString(), AmberBright, Modifier.weight(1f))
         }
 
-        ActivityRhythm(allMessages, Modifier.padding(top = 30.dp, bottom = 28.dp), settings.larpMode)
+        Text(
+            if (settings.larpMode) "NEXT FOR YOUR QUEST" else "NEXT FOR YOU",
+            style = MaterialTheme.typography.labelLarge,
+            color = Quiet,
+            letterSpacing = 1.7.sp,
+            modifier = Modifier.padding(top = 28.dp, bottom = 2.dp)
+        )
+        HomePracticeCard(
+            title = if (settings.larpMode) "A little tavern story" else "A little story",
+            description = "Im Café · asking for what you need",
+            action = if (settings.larpMode) "OPEN TALE" else "OPEN STORY",
+            accent = AmberBright,
+            onClick = { onPractice(storyPrompt) }
+        )
+        HomePracticeCard(
+            title = if (settings.larpMode) "Talk around the campfire" else "Talk like a real person",
+            description = "Easy German conversation with gentle corrections",
+            action = if (settings.larpMode) "OPEN TAVERN" else "OPEN CHAT",
+            accent = Sage,
+            onClick = { onPractice(conversationPrompt) }
+        )
+
+        Text(
+            if (current.messages.isEmpty()) "0 messages in this chat" else "${current.messages.size} messages in this chat",
+            style = MaterialTheme.typography.bodySmall,
+            color = Quiet,
+            modifier = Modifier.padding(top = 22.dp, bottom = 2.dp)
+        )
+        Text(
+            if (store.apiKey().isNotBlank()) "${settings.provider.title} connected" else "${settings.provider.title} selected · add your key in Settings",
+            style = MaterialTheme.typography.bodySmall,
+            color = Quiet
+        )
+        ActivityRhythm(allMessages, Modifier.padding(top = 24.dp, bottom = 28.dp), settings.larpMode)
+    }
+}
+
+@Composable
+private fun HomeStatCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.heightIn(min = 92.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Surface1),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Quiet, letterSpacing = 0.8.sp, maxLines = 1, overflow = TextOverflow.Clip)
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent, modifier = Modifier.padding(top = 7.dp))
+        }
+    }
+}
+
+@Composable
+private fun HomePracticeCard(title: String, description: String, action: String, accent: Color, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        shape = RoundedCornerShape(27.dp),
+        colors = CardDefaults.cardColors(containerColor = Surface1),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 17.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = accent)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
+            }
+            Text(action, style = MaterialTheme.typography.labelMedium, color = accent, letterSpacing = 0.35.sp, textAlign = TextAlign.End)
+        }
     }
 }
 
