@@ -1,8 +1,11 @@
 package app.klar.ai
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -48,6 +51,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,8 +76,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.MainScope
 
 private val Ink = Color(0xFFF5F0E8)
 private val Muted = Color(0xFFB4B8A8)
@@ -117,10 +125,12 @@ private fun KlarApp() {
     var tab by remember { mutableIntStateOf(0) }
     var chatSeed by remember { mutableStateOf<String?>(null) }
     var showTour by remember { mutableStateOf(false) }
+    val appScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
 
     if (!settings.onboarded) {
         Onboarding { name, provider, model, key ->
             store.completeOnboarding(name, provider, model, key)
+            NudgeScheduler.schedule(context)
             settings = store.settings()
         }
         return
@@ -131,12 +141,14 @@ private fun KlarApp() {
     }
 
     Box(Modifier.fillMaxSize().background(Background)) {
-        Box(Modifier.fillMaxSize().padding(bottom = 84.dp)) {
-            when (tab) {
+        Box(Modifier.fillMaxSize().padding(bottom = 84.dp), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
+                when (tab) {
                 0 -> Home(settings, store) { prompt -> chatSeed = prompt; tab = 1 }
-                1 -> Chat(settings, store, chatSeed) { chatSeed = null }
+                1 -> Chat(settings, store, chatSeed, appScope) { chatSeed = null }
                 2 -> Learn { prompt -> chatSeed = prompt; tab = 1 }
                 else -> Settings(settings, store, { settings = store.settings() }, { showTour = true })
+                }
             }
         }
         Box(Modifier.align(Alignment.BottomCenter)) { FloatingNav(tab) { tab = it } }
@@ -222,6 +234,7 @@ private fun Home(settings: KlarSettings, store: LocalStore, openPrompt: (String)
             StatCard("CHATS", sessions.size.toString(), Gold, Modifier.weight(1f))
             StatCard("LEVEL", settings.level, Amber, Modifier.weight(1f))
         }
+        LearningHeatmap(store)
         SectionLabel("CHOOSE A PATH")
         ActionCard("A little story", "Im Café · choose what happens next", "START", Amber) { openPrompt("Start a short A1 German story about ordering food. Use simple sentences and let me choose the next action.") }
         ActionCard("Talk like a real person", "Everyday German with gentle corrections", "OPEN", Green) { openPrompt("Have a relaxed A1 German conversation with me about my day. Ask one question at a time and correct gently.") }
@@ -230,9 +243,8 @@ private fun Home(settings: KlarSettings, store: LocalStore, openPrompt: (String)
 }
 
 @Composable
-private fun Chat(settings: KlarSettings, store: LocalStore, seed: String?, onSeedConsumed: () -> Unit) {
+private fun Chat(settings: KlarSettings, store: LocalStore, seed: String?, appScope: CoroutineScope, onSeedConsumed: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf(store.currentSession()) }
     var input by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -265,7 +277,7 @@ private fun Chat(settings: KlarSettings, store: LocalStore, seed: String?, onSee
         LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
             if (session.messages.isEmpty()) item { EmptyChat(settings.name) }
             items(session.messages) { MessageBubble(it) }
-            if (busy) item { Text("KLAR is thinking…", color = Gold, fontFamily = Display, fontSize = 11.sp, modifier = Modifier.padding(12.dp)) }
+            if (busy) item { Text("KLAR is shaping a reply · you can keep exploring", color = Gold, fontFamily = Display, fontSize = 11.sp, modifier = Modifier.padding(12.dp)) }
         }
         error?.let { Text(it, color = Danger, fontFamily = Body, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 17.dp, vertical = 4.dp)) }
         Row(Modifier.padding(10.dp).clip(RoundedCornerShape(25.dp)).background(Surface).border(1.dp, Olive.copy(alpha = .3f), RoundedCornerShape(25.dp)).padding(start = 12.dp, end = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -273,8 +285,9 @@ private fun Chat(settings: KlarSettings, store: LocalStore, seed: String?, onSee
             TextButton(enabled = input.isNotBlank() && !busy, onClick = {
                 val prompt = input.trim(); input = ""; busy = true; error = null
                 store.addMessages(StoredMessage("user", prompt)); store.addMemory("Learner said: ${prompt.take(220)}"); session = store.currentSession()
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) { ProviderClient().ask(settings.provider, settings.model, store.apiKey(), prompt, store.memory().joinToString("\n"), session.messages) }
+                appScope.launch {
+                    val learningContext = "Preferred teaching style: ${settings.tone}\n${store.memory().joinToString("\n")}"
+                    val result = withContext(Dispatchers.IO) { ProviderClient().ask(settings.provider, settings.model, store.apiKey(), prompt, learningContext, session.messages) }
                     result.onSuccess { answer -> store.addMessages(StoredMessage("assistant", answer)); session = store.currentSession() }
                         .onFailure { error = it.message ?: "KLAR could not answer right now. Your message is saved." }
                     busy = false
@@ -294,6 +307,7 @@ private fun Learn(openPrompt: (String) -> Unit) {
         ActionCard("Understand", "A clear explanation when a pattern feels strange", "EXPLAIN", Gold) { openPrompt("Teach me one useful German pattern with a short English explanation and three simple examples.") }
         ActionCard("Remember", "Bring useful frequency words back at the right time", "RECALL", Amber) { openPrompt("Give me a five-word German recall practice from everyday A1 vocabulary. Ask me one word at a time.") }
         ActionCard("Practice", "A tiny contextual scene from everyday life", "PRACTISE", Green) { openPrompt("Give me a tiny contextual German practice scene based on everyday life. Let me answer and respond naturally.") }
+        ActionCard("Soul spark", "A small surprise from your recent learning", "SURPRISE", Gold) { openPrompt("Give me one playful German surprise using something I recently learned. Keep it short, useful, and ask me to reply with one sentence.") }
     }
 }
 
@@ -304,25 +318,49 @@ private fun Settings(settings: KlarSettings, store: LocalStore, refresh: () -> U
     var model by remember(settings.model) { mutableStateOf(settings.model) }
     var key by remember { mutableStateOf("") }
     var tone by remember(settings.tone) { mutableStateOf(settings.tone) }
+    var notifications by remember(settings.notifications) { mutableStateOf(settings.notifications) }
+    var helpOpen by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notifications = granted
+        store.updateNotifications(granted)
+        if (granted) NudgeScheduler.schedule(context) else NudgeScheduler.cancel(context)
+        refresh()
+    }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) writeExport(context, uri, store.exportJson()) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) { val result = readImport(context, uri, store); Toast.makeText(context, result, Toast.LENGTH_SHORT).show(); refresh() } }
+    if (helpOpen) {
+        HelpPage { helpOpen = false }
+        return
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text("MORE", color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 28.sp)
         Text("Private, personal, and easy to change.", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 16.dp))
         Panel("AI PROVIDER", Amber) { ProviderPicker(provider) { provider = it; model = it.defaultModel }; Field(model, { model = it }, "Model", provider.defaultModel); Field(key, { key = it }, "Replace API key", provider.hint, true); PrimaryButton("SAVE PROVIDER", key.isNotBlank()) { store.updateProvider(provider, model, key); key = ""; refresh() } }
         Panel("TEACHING STYLE", Green) { Field(tone, { tone = it }, "Style", "Friendly, patient, concise"); PrimaryButton("SAVE STYLE") { store.updateTone(tone); refresh() } }
+        Panel("DAILY NUDGES", Amber) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("A small reminder at 9:00", color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("KLAR uses a recent local memory to make one sentence for today.", color = Muted, fontFamily = Body, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 3.dp))
+                }
+                Switch(checked = notifications, onCheckedChange = { enabled ->
+                    if (enabled && Build.VERSION.SDK_INT >= 33) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else { notifications = enabled; store.updateNotifications(enabled); if (enabled) NudgeScheduler.schedule(context) else NudgeScheduler.cancel(context); refresh() }
+                })
+            }
+        }
         Panel("YOUR DATA", Gold) {
             Text("Chats and memory stay on this device. Export a backup or import one from another KLAR install.", color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp)
             OutlineAction("EXPORT ALL CHATS") { exportLauncher.launch("klar-chats.json") }
             OutlineAction("IMPORT CHATS") { importLauncher.launch(arrayOf("application/json", "text/plain")) }
         }
-        Panel("HELP", Rose) { Text("Replay the short guide to see what each tap does.", color = Muted, fontFamily = Body, fontSize = 12.sp); OutlineAction("REPLAY APP TOUR", Ink, replayTour) }
+        Panel("HELP", Rose) { Text("Learn KLAR’s rhythm, privacy model, and what each part is for.", color = Muted, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp); OutlineAction("OPEN KLAR GUIDE", Ink) { helpOpen = true }; OutlineAction("REPLAY APP TOUR", Ink, replayTour) }
     }
 }
 
 @Composable private fun BrandHeader() { Row(verticalAlignment = Alignment.CenterVertically) { LogoMark(Modifier.size(44.dp)); Column(Modifier.padding(start = 11.dp)) { Text("KLAR", color = Amber, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 19.sp, letterSpacing = 2.sp); Text("German, made personal", color = Olive, fontFamily = Body, fontSize = 10.sp) } } }
-@Composable private fun LogoCard(modifier: Modifier) { SurfaceCard(Color.White, modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo), "KLAR logo", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp))) } }
-@Composable private fun LogoMark(modifier: Modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo), "KLAR logo", contentScale = ContentScale.Crop, modifier = modifier.clip(CircleShape).background(Color.White)) }
+@Composable private fun LogoCard(modifier: Modifier) { Image(painterResource(app.klar.ai.R.drawable.ic_klar_soul), "KLAR soul", contentScale = ContentScale.Fit, modifier = modifier) }
+@Composable private fun LogoMark(modifier: Modifier) { Image(painterResource(app.klar.ai.R.drawable.ic_klar_soul), "KLAR soul", contentScale = ContentScale.Fit, modifier = modifier) }
 @Composable private fun OnboardTitle(text: String) { Text(text, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 25.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 10.dp)) }
 @Composable private fun FeatureLine(title: String, body: String, color: Color) { Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(CircleShape).background(color)); Column(Modifier.padding(start = 12.dp)) { Text(title, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(body, color = Muted, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp)) } } }
 @Composable private fun HelpStep(number: String, title: String, body: String, color: Color) { Row(Modifier.fillMaxWidth().padding(top = 15.dp), verticalAlignment = Alignment.Top) { Text(number, color = color, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.widthIn(min = 28.dp)); Column { Text(title, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(body, color = Muted, fontFamily = Body, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp)) } } }

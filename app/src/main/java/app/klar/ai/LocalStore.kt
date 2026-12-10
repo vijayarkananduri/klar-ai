@@ -72,6 +72,7 @@ class LocalStore(context: Context) {
     fun updateTone(tone: String) { prefs.edit().putString("tone", tone.trim()).apply() }
     fun updateNotifications(enabled: Boolean) { prefs.edit().putBoolean("notifications", enabled).apply() }
     fun apiKey(): String = decrypt(prefs.getString("api_key", "") ?: "")
+    fun latestMemory(): String = prefs.getString("latest_memory", "") ?: ""
 
     fun sessions(): List<ChatSession> = runCatching {
         val root = JSONArray(prefs.getString("sessions", "[]"))
@@ -114,9 +115,18 @@ class LocalStore(context: Context) {
     fun memory(): List<String> = prefs.getStringSet("memory", emptySet())?.toList()?.sorted() ?: emptyList()
     fun addMemory(text: String) {
         val items = memory().toMutableSet()
-        if (text.isNotBlank()) items.add(text.trim().take(280))
+        if (text.isNotBlank()) {
+            val clean = text.trim().take(280)
+            items.add(clean)
+            prefs.edit().putString("latest_memory", clean).apply()
+        }
         prefs.edit().putStringSet("memory", items.toList().takeLast(100).toSet()).putInt("words_learned", items.size).apply()
     }
+
+    fun activeDays(since: Long): Set<String> = sessions().flatMap { it.messages }
+        .filter { it.time >= since && it.role == "user" }
+        .map { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(it.time)) }
+        .toSet()
 
     fun exportJson(): String {
         val root = JSONObject().put("format", "klar-chat-export").put("version", 1).put("name", settings().name)
