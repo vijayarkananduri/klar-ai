@@ -64,20 +64,28 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -137,6 +145,7 @@ private val Ink = Color(0xFFF3EEE8)
 private val Soft = Color(0xFFC3B9B1)
 private val Quiet = Color(0xFFA79C94)
 private val Danger = Color(0xFFE3A08E)
+private val Outline = Color(0xFF76686A)
 private val Display = FontFamily(Font(R.font.space_grotesk))
 private val Body = FontFamily(Font(R.font.inter))
 private const val KLAR_SITE_URL = "https://vijayarkananduri.github.io/klar-ai/"
@@ -167,22 +176,40 @@ private fun KlarTheme(content: @Composable () -> Unit) {
         surfaceVariant = Surface1,
         onSurfaceVariant = Soft,
         surfaceContainer = Surface1,
+        surfaceContainerLow = Surface0,
+        surfaceContainerLowest = Night,
         surfaceContainerHigh = Surface2,
+        surfaceContainerHighest = Surface2,
+        outline = Outline,
+        outlineVariant = Surface2,
         error = Danger,
         onError = Night
     )
     MaterialTheme(
         colorScheme = scheme,
         typography = Typography(
-            displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 46.sp),
-            headlineLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp),
-            headlineMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp),
-            titleLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
-            titleMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 23.sp),
+            displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 44.sp),
+            displayMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 38.sp),
+            displaySmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 34.sp),
+            headlineLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 38.sp),
+            headlineMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp),
+            headlineSmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 28.sp),
+            titleLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 26.sp),
+            titleMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp),
+            titleSmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
             bodyLarge = TextStyle(fontFamily = Body, fontSize = 16.sp, lineHeight = 24.sp),
             bodyMedium = TextStyle(fontFamily = Body, fontSize = 14.sp, lineHeight = 21.sp),
+            bodySmall = TextStyle(fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp),
             labelLarge = TextStyle(fontFamily = Body, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
-            labelMedium = TextStyle(fontFamily = Body, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 17.sp)
+            labelMedium = TextStyle(fontFamily = Body, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 17.sp),
+            labelSmall = TextStyle(fontFamily = Body, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp)
+        ),
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(10.dp),
+            small = RoundedCornerShape(14.dp),
+            medium = RoundedCornerShape(18.dp),
+            large = RoundedCornerShape(24.dp),
+            extraLarge = RoundedCornerShape(30.dp)
         ),
         content = content
     )
@@ -417,70 +444,90 @@ private fun Onboarding(onComplete: (String, Provider, String, String) -> Unit) {
     var key by rememberSaveable { mutableStateOf("") }
 
     Column(
-        Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
+        Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(8.dp))
-        LogoCard(Modifier.fillMaxWidth().height(160.dp))
-        Text("KLAR", style = MaterialTheme.typography.headlineLarge, color = AmberBright, modifier = Modifier.padding(top = 18.dp))
-        Text("German practice with a pulse.", style = MaterialTheme.typography.bodyMedium, color = Soft, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(26.dp))
-        when (page) {
-            0 -> {
-                Text("Start with a real moment.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
-                Text(
-                    "A café order. A message to a friend. One sentence you wish came out naturally. KLAR helps you practise the German that belongs to your life.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Soft,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
-                OnboardingFeature(R.drawable.ic_chat, "Talk it out", "Short conversations and kind corrections.")
-                OnboardingFeature(R.drawable.ic_learn, "Make a scene", "Stories and tiny practice quests.")
-                OnboardingFeature(R.drawable.ic_spark, "Keep your own pace", "Your notes stay on this phone.")
-                PrimaryButton("Show me around") { page = 1 }
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+            BrandIdentity(false)
+            Text("GETTING STARTED", style = MaterialTheme.typography.labelSmall, color = Sage, modifier = Modifier.padding(top = 28.dp))
+            Text("A little setup, then your first conversation.", style = MaterialTheme.typography.headlineMedium, color = Ink, modifier = Modifier.padding(top = 7.dp))
+            LinearProgressIndicator(
+                progress = (page + 1) / 3f,
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(4.dp).clip(CircleShape),
+                color = AmberBright,
+                trackColor = Surface2
+            )
+            Text("STEP ${page + 1} OF 3", style = MaterialTheme.typography.labelSmall, color = Quiet, modifier = Modifier.padding(top = 18.dp))
+            when (page) {
+                0 -> {
+                    Text("Start with a real moment.", style = MaterialTheme.typography.headlineSmall, color = Ink, modifier = Modifier.padding(top = 6.dp))
+                    Text(
+                        "A café order. A message to a friend. One sentence you wish came out naturally. KLAR helps you practise the German that belongs to your life.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Soft,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                    )
+                    OnboardingFeature(R.drawable.ic_chat, "Talk it out", "Short conversations and kind corrections.")
+                    OnboardingFeature(R.drawable.ic_learn, "Make a scene", "Stories and tiny practice quests.")
+                    OnboardingFeature(R.drawable.ic_spark, "Keep your own pace", "Your notes stay on this phone.")
+                }
+                1 -> {
+                    Text("Your space, your voice.", style = MaterialTheme.typography.headlineSmall, color = Ink, modifier = Modifier.padding(top = 6.dp))
+                    Text(
+                        "There is no KLAR account. Your provider key is encrypted on this phone. When you send a message, KLAR sends that prompt and relevant learning notes directly to the provider you choose.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Soft,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                    )
+                    OnboardingFeature(R.drawable.ic_base, "A calm home", "One useful next step, not a dashboard full of scores.")
+                    OnboardingFeature(R.drawable.ic_menu, "Chats stay close", "Open history, start fresh, or tidy up old conversations.")
+                    OnboardingFeature(R.drawable.ic_settings, "Make it yours", "Choose your guide's tone and set a gentle daily nudge.")
+                }
+                else -> {
+                    Text("Meet your guide.", style = MaterialTheme.typography.headlineSmall, color = Ink, modifier = Modifier.padding(top = 6.dp))
+                    Text("Pick an AI provider and add your own key. KLAR does not include AI usage or provider billing.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                    AppField(name, { name = it }, "Your name", "What should KLAR call you?")
+                    ProviderPicker(provider) { provider = it; model = it.defaultModel }
+                    AppField(model, { model = it }, "Model", provider.defaultModel)
+                    AppField(key, { key = it }, "Provider API key", provider.hint, secret = true)
+                    Text("Your key is stored in app-private storage and encrypted with Android Keystore. Provider usage may be billed separately.", style = MaterialTheme.typography.bodySmall, color = Quiet, modifier = Modifier.padding(top = 10.dp))
+                }
             }
-            1 -> {
-                Text("Your space, your voice.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
-                Text(
-                    "There is no KLAR account. Your provider key is encrypted on this phone. When you send a message, KLAR sends that prompt and relevant learning notes directly to the provider you choose.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Soft,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
-                Spacer(Modifier.height(12.dp))
-                OnboardingFeature(R.drawable.ic_base, "A calm home", "One useful next step, not a dashboard full of scores.")
-                OnboardingFeature(R.drawable.ic_menu, "Chats stay close", "Open history, start fresh, or tidy up old conversations.")
-                OnboardingFeature(R.drawable.ic_settings, "Make it yours", "Choose your guide's tone and set a gentle daily nudge.")
-                PrimaryButton("Choose my provider") { page = 2 }
-            }
-            else -> {
-                Text("Meet your guide.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
-                Text("Pick an AI provider and add your own key. KLAR does not include AI usage or provider billing.", style = MaterialTheme.typography.bodyMedium, color = Soft, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
-                AppField(name, { name = it }, "Your name", "What should KLAR call you?")
-                ProviderPicker(provider) { provider = it; model = it.defaultModel }
-                AppField(model, { model = it }, "Model", provider.defaultModel)
-                AppField(key, { key = it }, "Provider API key", provider.hint, secret = true)
-                Text("Your key is stored in app-private storage and encrypted with Android Keystore.", style = MaterialTheme.typography.bodySmall, color = Quiet, modifier = Modifier.padding(top = 10.dp))
-                PrimaryButton("Start learning", enabled = key.isNotBlank()) { onComplete(name, provider, model, key) }
+            Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (page > 0) {
+                    OutlinedButton(onClick = { page -= 1 }, modifier = Modifier.heightIn(min = 52.dp), shape = MaterialTheme.shapes.large) {
+                        Text("Back", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                Button(
+                    onClick = { if (page < 2) page += 1 else onComplete(name, provider, model, key) },
+                    enabled = page != 2 || key.isNotBlank(),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = ButtonDefaults.buttonColors(containerColor = AmberBright, contentColor = Night, disabledContainerColor = Surface2, disabledContentColor = Quiet)
+                ) {
+                    Text(if (page < 2) "Continue" else "Start learning", style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
-        if (page > 0) TextButton(onClick = { page -= 1 }) { Text("Back", color = Soft) }
-        Text("${page + 1} of 3", style = MaterialTheme.typography.labelMedium, color = Quiet, modifier = Modifier.padding(vertical = 18.dp))
     }
 }
 
 @Composable
 private fun OnboardingFeature(icon: Int, title: String, detail: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(20.dp)).background(Surface1).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = AmberBright, modifier = Modifier.size(26.dp))
-        Column(Modifier.padding(start = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 3.dp))
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(Wine), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), contentDescription = null, tint = AmberBright, modifier = Modifier.size(21.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 2.dp))
+            }
         }
     }
 }
@@ -500,20 +547,25 @@ private fun Tour(larpMode: Boolean, onDone: () -> Unit) {
         "Every practice idea opens a real chat. Change the prompt before you send it.",
         "Settings holds your provider, teaching style, LARP mode, reminder time, and private chat backup."
     )
-    Column(
-        Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        LogoCard(Modifier.fillMaxWidth().height(132.dp))
-        Text("${page + 1} of ${titles.size}", style = MaterialTheme.typography.labelLarge, color = AmberBright, modifier = Modifier.padding(top = 26.dp))
-        Text(titles[page], style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
-        Text(bodies[page], style = MaterialTheme.typography.bodyLarge, color = Soft, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        Spacer(Modifier.height(24.dp))
-        PrimaryButton(if (page == titles.lastIndex) "Start using KLAR" else "Next") {
-            if (page == titles.lastIndex) onDone() else page += 1
+    Column(Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+            BrandIdentity(larpMode)
+            Text("A QUICK TOUR", style = MaterialTheme.typography.labelSmall, color = Sage, modifier = Modifier.padding(top = 30.dp))
+            LinearProgressIndicator(
+                progress = (page + 1) / titles.size.toFloat(),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(4.dp).clip(CircleShape),
+                color = AmberBright,
+                trackColor = Surface2
+            )
+            Text(titles[page], style = MaterialTheme.typography.headlineMedium, color = Ink, modifier = Modifier.padding(top = 24.dp))
+            Text(bodies[page], style = MaterialTheme.typography.bodyLarge, color = Soft, modifier = Modifier.padding(top = 10.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 26.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (page > 0) OutlinedButton(onClick = { page -= 1 }, modifier = Modifier.heightIn(min = 52.dp), shape = MaterialTheme.shapes.large) { Text("Back") }
+                Button(onClick = { if (page == titles.lastIndex) onDone() else page += 1 }, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = MaterialTheme.shapes.large) {
+                    Text(if (page == titles.lastIndex) "Start using KLAR" else "Next", style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
-        if (page > 0) TextButton(onClick = { page -= 1 }) { Text("Back", color = Soft) }
     }
 }
 
@@ -545,7 +597,7 @@ private fun Home(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)) {
         BrandHeader(settings.larpMode, onOpenSettings)
         Spacer(Modifier.height(22.dp))
-        Text(greeting(name), style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 33.sp), color = Ink)
+        Text(greeting(name), style = MaterialTheme.typography.headlineMedium, color = Ink)
         Text(
             if (settings.larpMode) "One small quest for today." else "A small, useful German step for today.",
             style = MaterialTheme.typography.bodyLarge,
@@ -556,27 +608,27 @@ private fun Home(
         Card(
             onClick = onContinue,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = Wine),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(Modifier.padding(18.dp)) {
-                Text(if (settings.larpMode) "YOUR CURRENT QUEST" else "YOUR GERMAN", style = TextStyle(fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp), color = Ink)
+                Text(if (settings.larpMode) "YOUR CURRENT QUEST" else "YOUR GERMAN", style = MaterialTheme.typography.labelSmall, color = Soft)
                 Text(
                     "${settings.level.uppercase()} · $levelName",
-                    style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 28.sp),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = Ink,
                     modifier = Modifier.padding(top = 7.dp)
                 )
                 Text(
                     if (settings.larpMode) "Gathering words for the road ahead" else "Building words you can actually use",
-                    style = TextStyle(fontFamily = Body, fontSize = 12.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = Soft,
                     modifier = Modifier.padding(top = 4.dp)
                 )
                 Text(
                     if (settings.larpMode) "RETURN TO THE TAVERN  →" else "CONTINUE  →",
-                    style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.1.sp),
+                    style = MaterialTheme.typography.labelLarge,
                     color = Ink,
                     modifier = Modifier.padding(top = 16.dp)
                 )
@@ -591,8 +643,8 @@ private fun Home(
 
         Text(
             if (settings.larpMode) "NEXT FOR YOUR QUEST" else "NEXT FOR YOU",
-            style = TextStyle(fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp),
-            color = Quiet,
+            style = MaterialTheme.typography.labelSmall,
+            color = Sage,
             modifier = Modifier.padding(top = 24.dp, bottom = 2.dp)
         )
         HomePracticeCard(
@@ -612,7 +664,7 @@ private fun Home(
 
         Text(
             "${messages.size} messages in this chat · ${if (store.apiKey().isNotBlank()) "${settings.provider.title} connected" else "${settings.provider.title} selected · add your key in Settings"}",
-            style = TextStyle(fontFamily = Display, fontSize = 9.sp, lineHeight = 14.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = Quiet,
             modifier = Modifier.padding(top = 14.dp, bottom = 12.dp)
         )
@@ -621,24 +673,27 @@ private fun Home(
 
 @Composable
 private fun HomeStatCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(17.dp)).background(Surface1).padding(12.dp)) {
-        Text(label, style = TextStyle(fontFamily = Display, fontSize = 8.sp, letterSpacing = 1.sp), color = Sage, maxLines = 1, overflow = TextOverflow.Clip)
-        Text(value, style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp), color = accent, modifier = Modifier.padding(top = 7.dp))
+    Column(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainer).padding(14.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Quiet, maxLines = 1, overflow = TextOverflow.Clip)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = accent, modifier = Modifier.padding(top = 5.dp))
     }
 }
 
 @Composable
 private fun HomePracticeCard(title: String, description: String, action: String, accent: Color, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 9.dp).clip(RoundedCornerShape(20.dp)).background(Surface1)
-            .clickable(onClick = onClick).padding(15.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp), color = accent)
-            Text(description, style = TextStyle(fontFamily = Body, fontSize = 12.sp, lineHeight = 17.sp), color = Soft, modifier = Modifier.padding(top = 4.dp))
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 3.dp))
+            }
+            Text(action, style = MaterialTheme.typography.labelSmall, color = accent, textAlign = TextAlign.End, maxLines = 1)
         }
-        Text(action, style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 0.5.sp), color = accent, textAlign = TextAlign.End)
     }
 }
 
@@ -656,8 +711,8 @@ private fun ActivityRhythm(messages: List<StoredMessage>, modifier: Modifier = M
     }
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        colors = CardDefaults.cardColors(containerColor = Surface0)
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Column(Modifier.padding(20.dp)) {
             Text(if (larpMode) "Your quest rhythm" else "Your little rhythm", style = MaterialTheme.typography.titleMedium, color = Ink)
@@ -714,12 +769,12 @@ private fun PracticeCard(icon: Int, title: String, body: String, accent: Color, 
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Surface1)
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(17.dp)).background(Surface2), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(Wine), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
@@ -729,6 +784,7 @@ private fun PracticeCard(icon: Int, title: String, body: String, accent: Color, 
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Chat(
     settings: KlarSettings,
@@ -803,24 +859,28 @@ private fun Chat(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onOpenHistory, modifier = Modifier.size(48.dp).semantics { contentDescription = if (settings.larpMode) "Open questbook" else "Open chat history" }) {
-                Icon(painterResource(R.drawable.ic_menu), contentDescription = null, tint = Ink)
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                Text(session.title, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (settings.larpMode) "A quiet tavern for German" else "German, at your pace", style = MaterialTheme.typography.bodyMedium, color = Quiet, maxLines = 1)
-            }
-            IconButton(onClick = onNewChat, modifier = Modifier.size(48.dp).semantics { contentDescription = if (settings.larpMode) "Start a new scene" else "Start a new chat" }) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = AmberBright)
-            }
-            IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = if (settings.larpMode) "Open the field kit" else "Open settings" }) {
-                Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
-            }
-        }
+        TopAppBar(
+            title = {
+                Column {
+                    Text(session.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (settings.larpMode) "A quiet tavern for German" else "German, at your pace", style = MaterialTheme.typography.bodySmall, color = Quiet, maxLines = 1)
+                }
+            },
+            navigationIcon = {
+                IconButton(onClick = onOpenHistory, modifier = Modifier.semantics { contentDescription = if (settings.larpMode) "Open questbook" else "Open chat history" }) {
+                    Icon(painterResource(R.drawable.ic_menu), contentDescription = null)
+                }
+            },
+            actions = {
+                IconButton(onClick = onNewChat, modifier = Modifier.semantics { contentDescription = if (settings.larpMode) "Start a new scene" else "Start a new chat" }) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = AmberBright)
+                }
+                IconButton(onClick = onOpenSettings, modifier = Modifier.semantics { contentDescription = if (settings.larpMode) "Open the field kit" else "Open settings" }) {
+                    Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Night, titleContentColor = Ink)
+        )
         HorizontalDivider(color = Surface2)
 
         LazyColumn(
@@ -884,7 +944,8 @@ private fun EmptyChat(name: String, larpMode: Boolean, onSuggestion: (String) ->
 private fun ChatComposer(value: String, onValueChange: (String) -> Unit, enabled: Boolean, onSend: () -> Unit, larpMode: Boolean) {
     Row(
         Modifier.fillMaxWidth().imePadding().padding(horizontal = 12.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(28.dp)).background(Surface1).border(1.dp, Surface2, RoundedCornerShape(28.dp)).padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+            .clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraLarge).padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.Bottom
     ) {
         OutlinedTextField(
@@ -893,7 +954,7 @@ private fun ChatComposer(value: String, onValueChange: (String) -> Unit, enabled
             enabled = enabled,
             placeholder = { Text(if (larpMode) "Write your next line…" else "Write in English or Deutsch…", color = Quiet) },
             modifier = Modifier.weight(1f).defaultMinSize(minHeight = 54.dp).heightIn(max = 140.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.large,
             maxLines = 5,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { onSend() }),
@@ -1079,30 +1140,28 @@ private fun Learn(larpMode: Boolean, messages: List<StoredMessage>, onOpenSettin
 
 @Composable
 private fun FloatingNav(selected: Int, larpMode: Boolean, onSelect: (Int) -> Unit) {
-    val labels = if (larpMode) listOf("CAMP", "TAVERN", "QUESTBOOK") else listOf("HOME", "CHAT", "LEARN")
-    val glyphs = listOf("⌂", "◌", "✦")
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).height(60.dp)
-            .clip(CircleShape).background(Surface1).border(1.dp, Sage.copy(alpha = 0.2f), CircleShape).padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    val labels = if (larpMode) listOf("Camp", "Tavern", "Questbook") else listOf("Home", "Chat", "Learn")
+    val icons = listOf(R.drawable.ic_base, R.drawable.ic_chat, R.drawable.ic_learn)
+    NavigationBar(
+        containerColor = Surface0,
+        contentColor = Ink,
+        tonalElevation = 0.dp
     ) {
         labels.forEachIndexed { index, label ->
-            val active = index == selected
-            Box(
-                Modifier.weight(if (active) 1.4f else 0.8f).fillMaxHeight().clip(CircleShape)
-                    .background(if (active) Wine else Color.Transparent).clickable { onSelect(index) }
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center
-            ) {
-                if (active) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(glyphs[index], color = Honey, fontFamily = Display, fontSize = 14.sp, lineHeight = 15.sp)
-                        Text(label, color = Ink, fontFamily = Display, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.35.sp, maxLines = 1)
-                    }
-                } else {
-                    Text(glyphs[index], color = Soft, fontFamily = Display, fontSize = 18.sp, lineHeight = 19.sp)
-                }
-            }
+            NavigationBarItem(
+                selected = selected == index,
+                onClick = { onSelect(index) },
+                icon = { Icon(painterResource(icons[index]), contentDescription = null, modifier = Modifier.size(22.dp)) },
+                label = { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = AmberBright,
+                    selectedTextColor = Ink,
+                    indicatorColor = Wine,
+                    unselectedIconColor = Quiet,
+                    unselectedTextColor = Soft
+                )
+            )
         }
     }
 }
@@ -1267,13 +1326,20 @@ private fun SettingsScreen(
 @Composable
 private fun BrandHeader(larpMode: Boolean, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.klar_logo), contentDescription = "KLAR logo", contentScale = ContentScale.Fit, modifier = Modifier.size(42.dp))
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
-            Text(if (larpMode) "Your pocket-sized guild" else "German, made personal", style = MaterialTheme.typography.bodyMedium, color = Quiet)
-        }
+        BrandIdentity(larpMode, Modifier.weight(1f))
         IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = if (larpMode) "Open the field kit" else "Open settings" }) {
             Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
+        }
+    }
+}
+
+@Composable
+private fun BrandIdentity(larpMode: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.klar_logo), contentDescription = "KLAR logo", contentScale = ContentScale.Fit, modifier = Modifier.size(40.dp))
+        Column(Modifier.padding(start = 10.dp)) {
+            Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
+            Text(if (larpMode) "Your pocket-sized guild" else "German, made personal", style = MaterialTheme.typography.bodySmall, color = Quiet)
         }
     }
 }
@@ -1304,11 +1370,11 @@ private fun LogoCard(modifier: Modifier) {
 private fun SettingsCard(title: String, detail: String, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-        shape = RoundedCornerShape(26.dp),
-        colors = CardDefaults.cardColors(containerColor = Surface1),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.padding(18.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = Ink)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
             content()
@@ -1322,8 +1388,8 @@ private fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () ->
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 54.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = AmberBright, contentColor = Night, disabledContainerColor = Surface2, disabledContentColor = Quiet)
+        shape = MaterialTheme.shapes.large,
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, disabledContainerColor = Surface2, disabledContentColor = Quiet)
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge)
     }
@@ -1334,7 +1400,7 @@ private fun SecondaryButton(label: String, icon: Int? = null, onClick: () -> Uni
     OutlinedButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp),
-        shape = RoundedCornerShape(17.dp),
+        shape = MaterialTheme.shapes.large,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
     ) {
         if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
@@ -1362,6 +1428,7 @@ private fun AppField(
         visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
         modifier = fieldModifier,
+        shape = MaterialTheme.shapes.small,
         textStyle = MaterialTheme.typography.bodyLarge,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = AmberBright,
@@ -1379,7 +1446,7 @@ private fun ProviderPicker(selected: Provider, onSelect: (Provider) -> Unit) {
         OutlinedButton(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 54.dp),
-            shape = RoundedCornerShape(17.dp)
+            shape = MaterialTheme.shapes.small
         ) {
             Text("${selected.title} · ${selected.hint}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
