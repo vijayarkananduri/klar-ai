@@ -27,6 +27,8 @@ data class KlarSettings(
     val model: String = GEMINI_DEFAULT,
     val notifications: Boolean = true,
     val tone: String = "Friendly, patient, encouraging",
+    val larpMode: Boolean = false,
+    val appLanguage: String = "English",
     val level: String = "A1",
     val wordsLearned: Int = 0,
     val memoryCount: Int = 0
@@ -52,6 +54,8 @@ class LocalStore(context: Context) {
         model = prefs.getString("model", Provider.GEMINI.defaultModel) ?: Provider.GEMINI.defaultModel,
         notifications = prefs.getBoolean("notifications", true),
         tone = prefs.getString("tone", "Friendly, patient, encouraging") ?: "Friendly, patient, encouraging",
+        larpMode = prefs.getBoolean("larp_mode", false),
+        appLanguage = prefs.getString("app_language", "English") ?: "English",
         level = prefs.getString("level", "A1") ?: "A1",
         wordsLearned = prefs.getInt("words_learned", 0),
         memoryCount = memory().size
@@ -70,6 +74,8 @@ class LocalStore(context: Context) {
     }
 
     fun updateTone(tone: String) { prefs.edit().putString("tone", tone.trim()).apply() }
+    fun updateLarpMode(enabled: Boolean) { prefs.edit().putBoolean("larp_mode", enabled).apply() }
+    fun updateAppLanguage(language: String) { prefs.edit().putString("app_language", language).apply() }
     fun updateNotifications(enabled: Boolean) { prefs.edit().putBoolean("notifications", enabled).apply() }
     fun apiKey(): String = decrypt(prefs.getString("api_key", "") ?: "")
     fun latestMemory(): String = prefs.getString("latest_memory", "") ?: ""
@@ -99,6 +105,11 @@ class LocalStore(context: Context) {
             selectSession(next.id)
         }
         return next
+    }
+
+    fun renameSession(id: String, title: String) {
+        val clean = title.trim().ifBlank { "New conversation" }.take(48)
+        writeSessions(sessions().map { if (it.id == id) it.copy(title = clean, updated = System.currentTimeMillis()) else it })
     }
 
     fun addMessages(vararg new: StoredMessage) {

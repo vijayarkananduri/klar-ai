@@ -1,27 +1,34 @@
 # KLAR
 
-KLAR is a private, local-first AI companion for Android. It uses Kotlin and Jetpack Compose, keeps API keys encrypted with Android Keystore, stores conversations and personal memory on the device, and sends requests directly to the provider selected by the user.
+## A little more alive
 
-## Included
+KLAR is a private German-learning companion for people who want language to become part of their day, not another task to maintain.
 
-- Phone-first Material 3 UI with a floating bottom navigation bar.
-- KLAR-inspired dark warm palette with orange, deep red, mustard, glass surfaces, and custom typography.
-- Onboarding that asks for the user name, provider, model, and API key.
-- Direct provider adapters for Gemini, Groq, OpenAI, Grok, NVIDIA, and OpenAI-compatible custom providers.
-- Local chat history and lightweight personal memory retrieval.
-- Local privacy controls and personalized notification preference.
-- GitHub Actions APK compilation.
+Open a conversation. Follow a small story. Ask why a phrase works. Bring yesterday’s useful word back into a new sentence. KLAR keeps the next step close and lets learning feel a little more like having a strange, patient friend around.
 
-## Privacy model
+[Visit the KLAR landing page](index.html) · [Read the KLAR guide](klar-guide.html) · [See updates](klar-updates.html)
 
-KLAR has no KLAR account or KLAR backend. The provider key is encrypted with Android Keystore and stored in app-private storage. Conversation history and memory are stored locally. When the user sends a message, KLAR connects directly to the selected provider using the user’s key.
+## What KLAR is for
 
-## Build
+- Chat naturally in English or German.
+- Practise through stories, conversation, explanations, recall, and contextual scenes.
+- Use LARP mode to learn inside a character, place, or world.
+- Receive optional daily nudges based on recent on-device learning memory.
+- See your learning rhythm without streak pressure.
+- Keep chats, memory, settings, and provider keys close to the device.
 
-Open the project in Android Studio with JDK 17 and Android SDK 35, or run:
+## The product feeling
 
-```bash
-gradle --no-daemon assembleDebug
-```
+KLAR is warm, compact, and slightly quirky. The soul mark is the centre of the experience. It appears when the app opens, when KLAR is shaping a reply, and when a nudge brings yesterday’s learning back.
 
-The GitHub Actions workflow uploads `klar-debug-apk` for pushes and pull requests. A version tag builds and attaches a release APK.
+The app uses a dark warm palette with ivory, amber, olive, and rose as accents. These colors are used sparingly so the conversation stays readable and the interface has room to breathe.
+
+## Privacy
+
+KLAR has no KLAR account and no KLAR backend. Provider requests go directly from the phone using the key you provide. API keys are protected with Android Keystore. Chats and learning memory are stored locally.
+
+## Try it
+
+The Android build is available from the repository’s GitHub Actions artifacts. Open the [latest workflow run](https://github.com/vijayarkananduri/klar-ai/actions/workflows/android.yml) to download the current APK.
+
+KLAR is an evolving product. The app’s purpose is simple: help one useful phrase stay with you long enough to become yours.
