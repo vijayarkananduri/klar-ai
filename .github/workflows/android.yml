@@ -38,11 +38,7 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build debug APK
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: gradle --no-daemon assembleDebug
-      - name: Build release APK
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: gradle --no-daemon assembleRelease
       - name: Upload debug APK
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v4
@@ -50,15 +46,18 @@ jobs:
           name: klar-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Upload release APK
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v4
-        with:
-          name: klar-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-      - name: Attach release APK
+          retention-days: 30
+      - name: Publish testing pre-release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/app-release.apk
+          name: KLAR v1.1.0 testing preview
+          prerelease: true
+          fail_on_unmatched_files: true
+          body: |
+            This preview contains the redesigned KLAR Android app, built as an installable debug APK for testing.
+
+            The APK is signed with the GitHub Actions debug certificate. It is not a production- or Play Store-signed release. A debug APK signed with a different certificate may not update an older installation; export chats before replacing an existing build. Uninstalling an older app removes its local chats, notes, and saved provider key.
+
+            Website: https://vijayarkananduri.github.io/klar-ai/
+          files: app/build/outputs/apk/debug/app-debug.apk

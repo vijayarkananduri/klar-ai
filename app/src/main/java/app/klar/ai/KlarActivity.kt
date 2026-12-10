@@ -2,16 +2,27 @@ package app.klar.ai
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,42 +30,59 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,45 +90,59 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.core.content.ContextCompat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.core.content.ContextCompat
-import java.util.Locale
 
-private val Amoled = Color(0xFF100F11)
-private val Surface0 = Color(0xFF171517)
-private val Surface1 = Color(0xFF201D1F)
-private val Surface2 = Color(0xFF292426)
+private val Night = Color(0xFF141214)
+private val Surface0 = Color(0xFF1B181A)
+private val Surface1 = Color(0xFF241F22)
+private val Surface2 = Color(0xFF30272C)
 private val Amber = Color(0xFFD79A55)
-private val Soul = Color(0xFF4D2935)
+private val AmberBright = Color(0xFFF0BD78)
+private val Wine = Color(0xFF4D2935)
 private val Honey = Color(0xFFD5BC81)
-private val Leaf = Color(0xFF9A9B7A)
-private val Grass = Color(0xFF9BAE83)
-private val Ink = Color(0xFFF3EEE8)
-private val Soft = Color(0xFFC3B9B1)
-private val Danger = Color(0xFFE3A08E)
-private val Display = FontFamily(Font(app.klar.ai.R.font.space_grotesk))
-private val Body = FontFamily(Font(app.klar.ai.R.font.inter))
+private val Sage = Color(0xFF9BAE83)
+private val Ink = Color(0xFFF5F0EA)
+private val Soft = Color(0xFFD0C6BE)
+private val Quiet = Color(0xFFA79A91)
+private val Danger = Color(0xFFFFB4AB)
+private val Display = FontFamily.SansSerif
+private val Body = FontFamily.SansSerif
+private const val KLAR_SITE_URL = "https://vijayarkananduri.github.io/klar-ai/"
+private const val KLAR_GUIDE_URL = "https://vijayarkananduri.github.io/klar-ai/metabasis-guide.html"
 
 class KlarActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,25 +153,80 @@ class KlarActivity : ComponentActivity() {
 
 @Composable
 private fun KlarTheme(content: @Composable () -> Unit) {
+    val scheme = darkColorScheme(
+        primary = AmberBright,
+        onPrimary = Night,
+        primaryContainer = Wine,
+        onPrimaryContainer = Ink,
+        secondary = Honey,
+        onSecondary = Night,
+        tertiary = Sage,
+        onTertiary = Night,
+        background = Night,
+        onBackground = Ink,
+        surface = Surface0,
+        onSurface = Ink,
+        surfaceVariant = Surface1,
+        onSurfaceVariant = Soft,
+        surfaceContainer = Surface1,
+        surfaceContainerHigh = Surface2,
+        error = Danger,
+        onError = Night
+    )
     MaterialTheme(
-        colorScheme = darkColorScheme(background = Amoled, surface = Surface0, surfaceContainer = Surface1, surfaceContainerHigh = Surface2, primary = Amber, onPrimary = Amoled, secondary = Honey, tertiary = Grass, onBackground = Ink, onSurface = Ink, onSurfaceVariant = Soft, error = Danger),
-        typography = Typography(bodyLarge = androidx.compose.ui.text.TextStyle(fontFamily = Body))
-    ) { content() }
+        colorScheme = scheme,
+        typography = Typography(
+            displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 46.sp),
+            headlineLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp),
+            headlineMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp),
+            titleLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
+            titleMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 23.sp),
+            bodyLarge = TextStyle(fontFamily = Body, fontSize = 16.sp, lineHeight = 24.sp),
+            bodyMedium = TextStyle(fontFamily = Body, fontSize = 14.sp, lineHeight = 21.sp),
+            labelLarge = TextStyle(fontFamily = Body, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+            labelMedium = TextStyle(fontFamily = Body, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 17.sp)
+        ),
+        content = content
+    )
 }
 
 @Composable
 private fun KlarApp() {
     val context = LocalContext.current
-    val store = remember { LocalStore(context) }
+    val store = remember(context) { LocalStore(context) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
     var settings by remember { mutableStateOf(store.settings()) }
-    var tab by remember { mutableIntStateOf(0) }
-    var chatSeed by remember { mutableStateOf<String?>(null) }
-    var showTour by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var settingsReturnTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedSessionId by rememberSaveable { mutableStateOf(store.currentId()) }
+    var chatSeed by rememberSaveable { mutableStateOf<String?>(null) }
+    var revision by remember { mutableIntStateOf(0) }
+    var showTour by rememberSaveable { mutableStateOf(false) }
+    val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
+    LaunchedEffect(Unit) {
+        delay(1050)
+        showSplash = false
+    }
+
+    fun refreshStore() {
+        settings = store.settings()
+        selectedSessionId = store.currentId()
+        revision += 1
+    }
+
+    if (showSplash) {
+        AnimatedSplash()
+        return
+    }
 
     if (!settings.onboarded) {
         Onboarding { name, provider, model, key ->
             store.completeOnboarding(name, provider, model, key)
-            settings = store.settings()
+            refreshStore()
+            selectedTab = 0
         }
         return
     }
@@ -144,159 +241,818 @@ private fun KlarApp() {
         return
     }
 
-    Scaffold(containerColor = Amoled, bottomBar = {
-        if (tab != 3) FloatingNav(tab, settings.larpMode) { tab = it }
-    }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
-                0 -> Home(settings, store, { tab = 3 }) { prompt -> chatSeed = prompt; tab = 1 }
-                1 -> Chat(settings, store, chatSeed, { chatSeed = null }, { tab = 3 })
-                2 -> Learn(settings.larpMode, { tab = 3 }) { prompt -> chatSeed = prompt; tab = 1 }
-                else -> Settings(settings, store, { settings = store.settings() }, { showTour = true }, { tab = 0 })
+    BackHandler(enabled = selectedTab == 3) { selectedTab = settingsReturnTab }
+    val sessions = remember(revision) { store.sessions() }
+    val labels = if (settings.larpMode) listOf("Base", "Tavern", "Questbook") else listOf("Home", "Chat", "Learn")
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = selectedTab == 1,
+        drawerContent = {
+            ModalDrawerSheet(
+                modifier = Modifier.fillMaxWidth(0.9f),
+                drawerContainerColor = Surface0,
+                drawerContentColor = Ink
+            ) {
+                ChatHistoryDrawer(
+                    sessions = sessions,
+                    selectedId = selectedSessionId,
+                    larpMode = settings.larpMode,
+                    onNewChat = {
+                        val newSession = store.createNewSession()
+                        selectedSessionId = newSession.id
+                        chatSeed = null
+                        selectedTab = 1
+                        revision += 1
+                        scope.launch { drawerState.close() }
+                    },
+                    onSelect = { session ->
+                        store.selectSession(session.id)
+                        selectedSessionId = session.id
+                        selectedTab = 1
+                        revision += 1
+                        scope.launch { drawerState.close() }
+                    },
+                    onRename = { id, title ->
+                        if (store.renameSession(id, title)) {
+                            refreshStore()
+                            Toast.makeText(context, "Conversation renamed", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onDelete = { id ->
+                        val current = store.deleteSession(id)
+                        selectedSessionId = current.id
+                        revision += 1
+                        Toast.makeText(context, "Conversation deleted", Toast.LENGTH_SHORT).show()
+                    }
+                )
             }
+        }
+    ) {
+        Scaffold(
+            containerColor = Night,
+            bottomBar = {
+                if (selectedTab != 3 && !keyboardVisible) {
+                    NavigationBar(containerColor = Surface0, tonalElevation = 6.dp) {
+                        val icons = listOf(R.drawable.ic_base, R.drawable.ic_chat, R.drawable.ic_learn)
+                        labels.forEachIndexed { index, label ->
+                            val iconSize by animateDpAsState(
+                                targetValue = if (selectedTab == index) 25.dp else 19.dp,
+                                label = "navigationIconSize"
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(icons[index]),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(iconSize)
+                                    )
+                                },
+                                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                                alwaysShowLabel = false,
+                                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                    selectedIconColor = AmberBright,
+                                    selectedTextColor = Ink,
+                                    indicatorColor = Wine,
+                                    unselectedIconColor = Quiet
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                when (selectedTab) {
+                    0 -> Home(
+                        settings = settings,
+                        store = store,
+                        onOpenSettings = { settingsReturnTab = selectedTab; selectedTab = 3 },
+                        onContinue = {
+                            val current = store.currentSession()
+                            selectedSessionId = current.id
+                            selectedTab = 1
+                        },
+                        onPractice = { prompt ->
+                            val newSession = store.createNewSession()
+                            selectedSessionId = newSession.id
+                            chatSeed = prompt
+                            selectedTab = 1
+                            revision += 1
+                        }
+                    )
+                    1 -> Chat(
+                        settings = settings,
+                        store = store,
+                        sessionId = selectedSessionId,
+                        revision = revision,
+                        seed = chatSeed,
+                        onSeedConsumed = { chatSeed = null },
+                        onOpenHistory = { scope.launch { drawerState.open() } },
+                        onNewChat = {
+                            val newSession = store.createNewSession()
+                            selectedSessionId = newSession.id
+                            chatSeed = null
+                            revision += 1
+                        },
+                        onOpenSettings = { settingsReturnTab = selectedTab; selectedTab = 3 },
+                        onDataChanged = { refreshStore() }
+                    )
+                    2 -> Learn(
+                        larpMode = settings.larpMode,
+                        onOpenSettings = { settingsReturnTab = selectedTab; selectedTab = 3 },
+                        onPractice = { prompt ->
+                            val newSession = store.createNewSession()
+                            selectedSessionId = newSession.id
+                            chatSeed = prompt
+                            selectedTab = 1
+                            revision += 1
+                        }
+                    )
+                    else -> SettingsScreen(
+                        settings = settings,
+                        store = store,
+                        onRefresh = { refreshStore() },
+                        onReplayTour = { showTour = true },
+                        onBack = { selectedTab = settingsReturnTab }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnimatedSplash() {
+    val motion = rememberInfiniteTransition(label = "klarLogoMotion")
+    val scale by motion.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.035f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "logoBreath"
+    )
+    val tilt by motion.animateFloat(
+        initialValue = -2.4f,
+        targetValue = 2.4f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "logoTilt"
+    )
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                colors = listOf(Color(0xFF35252C), Night, Night),
+                radius = 1000f
+            )
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.size(204.dp).clip(RoundedCornerShape(48.dp)).background(
+                    Brush.radialGradient(listOf(Color(0xFF4A3039), Surface0, Night))
+                ).border(1.dp, Amber.copy(alpha = 0.22f), RoundedCornerShape(48.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.klar_logo),
+                    contentDescription = "KLAR's organic spark logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(154.dp).graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        rotationZ = tilt
+                    }
+                )
+            }
+            Text("KLAR", style = MaterialTheme.typography.displayLarge, color = Ink, modifier = Modifier.padding(top = 24.dp))
+            Text(
+                "A little German, a little more yours.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = Soft,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp)
+            )
         }
     }
 }
 
 @Composable
 private fun Onboarding(onComplete: (String, Provider, String, String) -> Unit) {
-    var page by remember { mutableIntStateOf(0) }
-    var name by remember { mutableStateOf("") }
-    var provider by remember { mutableStateOf(Provider.GEMINI) }
-    var model by remember { mutableStateOf(provider.defaultModel) }
-    var key by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(Amoled).verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(18.dp))
-        LogoCard(Modifier.fillMaxWidth().height(150.dp))
-        Text("KLAR", color = Amber, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 34.sp, letterSpacing = 4.sp, modifier = Modifier.padding(top = 16.dp))
-        Text("A GERMAN FRIEND THAT TEACHES", color = Honey, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-        Spacer(Modifier.height(22.dp))
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var provider by rememberSaveable { mutableStateOf(Provider.GEMINI) }
+    var model by rememberSaveable { mutableStateOf(provider.defaultModel) }
+    var key by rememberSaveable { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(8.dp))
+        LogoCard(Modifier.fillMaxWidth().height(160.dp))
+        Text("KLAR", style = MaterialTheme.typography.headlineLarge, color = AmberBright, modifier = Modifier.padding(top = 18.dp))
+        Text("German practice with a pulse.", style = MaterialTheme.typography.bodyMedium, color = Soft, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(26.dp))
         when (page) {
             0 -> {
-                OnboardTitle("Learn German in real life")
-                Text("KLAR turns your conversations, stories, mistakes, and interests into a personal German path. You can chat freely or practise with a clear next step.", color = Soft, fontFamily = Body, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
-                FeatureLine("Stories", "Build language around a scene you can remember.", Amber)
-                FeatureLine("Conversation", "Speak naturally and get gentle corrections.", Grass)
-                FeatureLine("Progress", "Grow from A1 to C1 without unexplained scores.", Honey)
-                PrimaryButton("SHOW ME AROUND") { page = 1 }
+                Text("Start with a real moment.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
+                Text(
+                    "A café order. A message to a friend. One sentence you wish came out naturally. KLAR helps you practise the German that belongs to your life.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Soft,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                OnboardingFeature(R.drawable.ic_chat, "Talk it out", "Short conversations and kind corrections.")
+                OnboardingFeature(R.drawable.ic_learn, "Make a scene", "Stories and tiny practice quests.")
+                OnboardingFeature(R.drawable.ic_spark, "Keep your own pace", "Your notes stay on this phone.")
+                PrimaryButton("Show me around") { page = 1 }
             }
             1 -> {
-                OnboardTitle("A private learning space")
-                Text("Your API key, chats, and learning memory stay in this app. KLAR has no KLAR account or backend. Requests go directly from your phone to the provider you choose.", color = Soft, fontFamily = Body, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
-                FeatureLine("Home", "See your level and the next useful step.", Honey)
-                FeatureLine("Chat", "New chat and history are always one tap away.", Amber)
-                FeatureLine("Learn", "Open a story, conversation, explanation, or practice prompt.", Grass)
-                PrimaryButton("CHOOSE MY PROVIDER") { page = 2 }
+                Text("Your space, your voice.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
+                Text(
+                    "There is no KLAR account. Your provider key is encrypted on this phone. When you send a message, KLAR sends that prompt and relevant learning notes directly to the provider you choose.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Soft,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+                OnboardingFeature(R.drawable.ic_base, "A calm home", "One useful next step, not a dashboard full of scores.")
+                OnboardingFeature(R.drawable.ic_menu, "Chats stay close", "Open history, start fresh, or tidy up old conversations.")
+                OnboardingFeature(R.drawable.ic_settings, "Make it yours", "Choose your guide's tone and set a gentle daily nudge.")
+                PrimaryButton("Choose my provider") { page = 2 }
             }
             else -> {
-                OnboardTitle("Set up your first lesson")
-                Field(name, { name = it }, "Your name", "What should KLAR call you?")
+                Text("Meet your guide.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center)
+                Text("Pick an AI provider and add your own key. KLAR does not include AI usage or provider billing.", style = MaterialTheme.typography.bodyMedium, color = Soft, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+                AppField(name, { name = it }, "Your name", "What should KLAR call you?")
                 ProviderPicker(provider) { provider = it; model = it.defaultModel }
-                Field(model, { model = it }, "Model", provider.defaultModel)
-                Field(key, { key = it }, "API key", provider.hint, true)
-                Text("The key is encrypted with Android Keystore and never sent to KLAR.", color = Soft, fontFamily = Body, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
-                PrimaryButton("START LEARNING", name.isNotBlank() && key.isNotBlank()) { onComplete(name, provider, model, key) }
-                TextButton(onClick = { page = 1 }) { Text("Back", color = Soft, fontFamily = Body) }
+                AppField(model, { model = it }, "Model", provider.defaultModel)
+                AppField(key, { key = it }, "Provider API key", provider.hint, secret = true)
+                Text("Your key is stored in app-private storage and encrypted with Android Keystore.", style = MaterialTheme.typography.bodySmall, color = Quiet, modifier = Modifier.padding(top = 10.dp))
+                PrimaryButton("Start learning", enabled = key.isNotBlank()) { onComplete(name, provider, model, key) }
             }
         }
-        Text("${page + 1} / 3", color = Leaf, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 18.dp, bottom = 12.dp))
+        if (page > 0) TextButton(onClick = { page -= 1 }) { Text("Back", color = Soft) }
+        Text("${page + 1} of 3", style = MaterialTheme.typography.labelMedium, color = Quiet, modifier = Modifier.padding(vertical = 18.dp))
+    }
+}
+
+@Composable
+private fun OnboardingFeature(icon: Int, title: String, detail: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(20.dp)).background(Surface1).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = AmberBright, modifier = Modifier.size(26.dp))
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 3.dp))
+        }
     }
 }
 
 @Composable
 private fun Tour(onDone: () -> Unit) {
-    var page by remember { mutableIntStateOf(0) }
-    val titles = listOf("Home is your starting point", "Chat stays simple", "Learn is interactive", "You are in control")
-    val bodies = listOf("Your level, words, chats, and next practice live here. Tap a path card to open it in Chat.", "Use New chat for a clean conversation. Use History to return to anything you have already practised.", "Every Learn card opens a real KLAR prompt. Stories, conversation, explanations, memory, and practice all lead into Chat.", "Settings lets you change providers, replay this tour, and export or import your local chats.")
-    Column(Modifier.fillMaxSize().background(Amoled).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val titles = listOf("Home is for one good next step", "Your chats have a home", "Learn turns into conversation", "You stay in control")
+    val bodies = listOf(
+        "Keep a gentle eye on your German rhythm and pick up a useful prompt when you want one.",
+        "Tap the menu in Chat to open history. Start a fresh conversation with plus, or rename and remove old ones from the three-dot menu.",
+        "Stories, everyday conversations, explanations, and recall prompts open in Chat so you can make them your own.",
+        "Settings holds your provider, teaching style, LARP mode, reminder time, and private chat backup."
+    )
+    Column(
+        Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         LogoCard(Modifier.fillMaxWidth().height(132.dp))
-        Text("${page + 1} / ${titles.size}", color = Amber, fontFamily = Display, fontSize = 11.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 24.dp))
-        Text(titles[page], color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 25.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        Text(bodies[page], color = Soft, fontFamily = Body, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        Spacer(Modifier.height(26.dp))
-        PrimaryButton(if (page == titles.lastIndex) "START USING KLAR" else "NEXT") { if (page == titles.lastIndex) onDone() else page += 1 }
+        Text("${page + 1} of ${titles.size}", style = MaterialTheme.typography.labelLarge, color = AmberBright, modifier = Modifier.padding(top = 26.dp))
+        Text(titles[page], style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+        Text(bodies[page], style = MaterialTheme.typography.bodyLarge, color = Soft, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+        Spacer(Modifier.height(24.dp))
+        PrimaryButton(if (page == titles.lastIndex) "Start using KLAR" else "Next") {
+            if (page == titles.lastIndex) onDone() else page += 1
+        }
         if (page > 0) TextButton(onClick = { page -= 1 }) { Text("Back", color = Soft) }
     }
 }
 
 @Composable
-private fun Home(settings: KlarSettings, store: LocalStore, openSettings: () -> Unit, openPrompt: (String) -> Unit) {
-    val sessions = store.sessions(); val messages = store.messages(); val memory = store.memory()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)) {
-        BrandHeader(openSettings)
-        Text(if (settings.larpMode) "Welcome to Base, ${settings.name.ifBlank { "traveler" }}" else greeting(settings.name), color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp, modifier = Modifier.padding(top = 22.dp))
-        Text("A small, useful German step for today.", color = Soft, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-        Spacer(Modifier.height(16.dp))
-        Surface(color = Soul, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                Text(if (settings.larpMode) "YOUR CURRENT QUEST" else "YOUR GERMAN", color = Ink, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp)
-                Text("${settings.level} · Beginner", color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 23.sp, modifier = Modifier.padding(top = 7.dp))
-                Text(if (settings.larpMode) "Gathering words for the road ahead" else "Building words you can actually use", color = Soft, fontFamily = Body, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                Text(if (settings.larpMode) "RETURN TO THE TAVERN →" else "CONTINUE →", color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.1.sp, modifier = Modifier.padding(top = 16.dp).clickable { openPrompt("Give me a short A1 German story about my day. Ask me one easy question at the end.") })
+private fun Home(
+    settings: KlarSettings,
+    store: LocalStore,
+    onOpenSettings: () -> Unit,
+    onContinue: () -> Unit,
+    onPractice: (String) -> Unit
+) {
+    val sessions = store.sessions()
+    val current = store.currentSession()
+    val allMessages = sessions.flatMap { it.messages }
+    val noteCount = store.memory().size
+    val greeting = greeting(settings.name)
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp)) {
+        BrandHeader(settings.larpMode, onOpenSettings)
+        Spacer(Modifier.height(28.dp))
+        Text(greeting, style = MaterialTheme.typography.headlineLarge, color = Ink)
+        Text(
+            if (settings.larpMode) "Ready for one small quest?" else "Let's make one useful German moment.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Soft,
+            modifier = Modifier.padding(top = 7.dp)
+        )
+        Spacer(Modifier.height(24.dp))
+
+        Card(
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(30.dp),
+            colors = CardDefaults.cardColors(containerColor = Surface1),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(Modifier.padding(22.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(Wine), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_chat), contentDescription = null, tint = AmberBright, modifier = Modifier.size(23.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(if (settings.larpMode) "Back to the tavern" else "Pick up your conversation", style = MaterialTheme.typography.titleMedium, color = Ink)
+                        Text(current.title, style = MaterialTheme.typography.bodyMedium, color = Soft, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                    }
+                    Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = "Continue", tint = AmberBright, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.height(15.dp))
+                Text("${settings.level} German · ${current.messages.size} messages here · $noteCount saved notes", style = MaterialTheme.typography.bodyMedium, color = Quiet)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            StatCard("NOTES", memory.size.toString(), Grass, Modifier.weight(1f))
-            StatCard("CHATS", sessions.size.toString(), Honey, Modifier.weight(1f))
-            StatCard("MESSAGES", messages.size.toString(), Amber, Modifier.weight(1f))
+
+        Text("A few doors to open", style = MaterialTheme.typography.titleLarge, color = Ink, modifier = Modifier.padding(top = 30.dp, bottom = 4.dp))
+        Text("Choose what sounds fun. You can change the prompt before sending.", style = MaterialTheme.typography.bodyMedium, color = Soft)
+        PracticeCard(R.drawable.ic_spark, "Café courage", "Order something small and sound like yourself.", AmberBright) {
+            onPractice("Start a short A1 German café scene. Let me order a drink, use natural simple phrases, and ask one question at a time. Correct gently.")
         }
-        SectionLabel(if (settings.larpMode) "YOUR NEXT QUEST" else "NEXT FOR YOU")
-        ActionCard(if (settings.larpMode) "A tale from the café" else "A little story", "Im Café · asking for what you need", if (settings.larpMode) "BEGIN QUEST" else "OPEN STORY", Amber) { openPrompt("Start a short A1 story in a café. Use simple German, English support, and ask me to choose what happens next.") }
-        ActionCard(if (settings.larpMode) "A word with a fellow traveller" else "Talk like a real person", "Easy German conversation with gentle corrections", if (settings.larpMode) "ENTER TAVERN" else "OPEN CHAT", Grass) { openPrompt("Start a relaxed German conversation with me about my day. Keep it A1 and correct only the most useful mistake.") }
-        Text("${messages.size} messages in this chat · ${settings.provider.title} connected", color = Leaf, fontFamily = Display, fontSize = 9.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+        PracticeCard(R.drawable.ic_chat, "How was your day?", "A little conversation, no classroom voice.", Honey) {
+            onPractice("Have a relaxed A1 German conversation with me about my day. Ask one question at a time and correct only the most useful mistake.")
+        }
+
+        ActivityRhythm(allMessages, Modifier.padding(top = 26.dp, bottom = 24.dp))
     }
 }
 
 @Composable
-private fun Chat(settings: KlarSettings, store: LocalStore, seed: String?, onSeedConsumed: () -> Unit, onOpenSettings: () -> Unit) {
-    val context = LocalContext.current; val scope = rememberCoroutineScope()
-    var session by remember { mutableStateOf(store.currentSession()) }; var input by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var error by remember { mutableStateOf<String?>(null) }; var historyOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(seed) { if (!seed.isNullOrBlank()) input = seed; if (!seed.isNullOrBlank()) onSeedConsumed() }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            LogoMark(Modifier.size(36.dp)); Column(Modifier.weight(1f).padding(start = 8.dp)) { Text(session.title, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1); Text(if (settings.larpMode) "A quiet table for German" else "German learning chat", color = Leaf, fontFamily = Display, fontSize = 9.sp, letterSpacing = .5.sp) }
-            OutlinedButton(onClick = { session = store.createNewSession(); input = "" }, shape = RoundedCornerShape(17.dp), contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp)) { Text(if (settings.larpMode) "NEW SCENE" else "NEW CHAT", color = Amber, fontFamily = Display, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
-            SettingsButton(onOpenSettings)
-        }
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton(if (settings.larpMode) "ARCHIVES" else "HISTORY", Soul) { historyOpen = !historyOpen }
-            SmallButton(if (settings.larpMode) "SHARE SCENE" else "EXPORT CHAT", Surface2) { shareCurrentChat(context, session) }
-        }
-        if (historyOpen) Surface(color = Surface2, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(14.dp, 7.dp, 14.dp, 0.dp)) { Column(Modifier.padding(7.dp)) { store.sessions().take(8).forEach { item -> Text(item.title, color = if (item.id == session.id) Amber else Ink, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clickable { store.selectSession(item.id); session = item; historyOpen = false }.padding(10.dp)) } } }
-        HorizontalDivider(color = Leaf.copy(alpha = .18f), modifier = Modifier.padding(top = 9.dp))
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 13.dp), contentPadding = PaddingValues(vertical = 14.dp)) { if (session.messages.isEmpty()) item { EmptyChat(settings.name) }; items(session.messages) { MessageBubble(it) }; if (busy) item { Text("KLAR is thinking…", color = Honey, fontFamily = Display, fontSize = 11.sp, modifier = Modifier.padding(12.dp)) } }
-        error?.let { Text(it, color = Danger, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)) }
-        Row(Modifier.padding(10.dp).clip(RoundedCornerShape(23.dp)).background(Surface1).border(1.dp, Leaf.copy(alpha = .28f), RoundedCornerShape(23.dp)).padding(start = 11.dp, end = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextField(input, { input = it }, placeholder = { Text("Write in English or Deutsch…", color = Soft, fontSize = 13.sp) }, modifier = Modifier.weight(1f), colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), singleLine = false)
-            TextButton(enabled = input.isNotBlank() && !busy, onClick = { val prompt = input.trim(); input = ""; busy = true; error = null; store.addMessages(StoredMessage("user", prompt)); store.addMemory("Learner said: ${prompt.take(220)}"); session = store.currentSession(); scope.launch { val result = withContext(Dispatchers.IO) { ProviderClient().ask(settings.provider, settings.model, store.apiKey(), prompt, store.memory().joinToString("\n"), settings.tone, settings.larpMode) }; result.onSuccess { answer -> store.addMessages(StoredMessage("assistant", answer)); session = store.currentSession() }.onFailure { error = it.message ?: "KLAR could not answer right now." }; busy = false } }) { Text("SEND", color = Amber, fontFamily = Display, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+private fun ActivityRhythm(messages: List<StoredMessage>, modifier: Modifier = Modifier) {
+    val today = remember { LocalDate.now() }
+    val counts = remember(messages) {
+        messages.groupingBy { message ->
+            Instant.ofEpochMilli(message.time).atZone(ZoneId.systemDefault()).toLocalDate()
+        }.eachCount()
+    }
+    val dates = remember(today) {
+        val start = today.with(java.time.DayOfWeek.MONDAY).minusWeeks(3)
+        (0..27).map { start.plusDays(it.toLong()) }
+    }
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = Surface0)
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text("Your little rhythm", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text("Four weeks of showing up. No streaks to lose.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 3.dp))
+            val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    weekdays.forEach { day ->
+                        Text(day, style = MaterialTheme.typography.labelMedium, color = Quiet, textAlign = TextAlign.Center, modifier = Modifier.width(18.dp))
+                    }
+                }
+                dates.chunked(7).forEach { week ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        week.forEach { date ->
+                            val count = counts[date] ?: 0
+                            val future = date.isAfter(today)
+                            val shade = when {
+                                future -> Surface0
+                                count == 0 -> Surface2
+                                count == 1 -> Amber.copy(alpha = 0.42f)
+                                count < 5 -> Amber.copy(alpha = 0.72f)
+                                else -> AmberBright
+                            }
+                            Box(
+                                Modifier.size(18.dp).clip(RoundedCornerShape(6.dp)).background(shade)
+                                    .semantics {
+                                        contentDescription = if (future) "Future day" else "${date.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))}: $count messages"
+                                    }
+                            )
+                        }
+                    }
+                }
+            }
+            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Less", style = MaterialTheme.typography.labelMedium, color = Quiet)
+                listOf(Surface2, Amber.copy(alpha = 0.42f), Amber.copy(alpha = 0.72f), AmberBright).forEach { shade ->
+                    Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(shade))
+                }
+                Text("More", style = MaterialTheme.typography.labelMedium, color = Quiet)
+            }
+            val activeDays = dates.count { !it.isAfter(today) && (counts[it] ?: 0) > 0 }
+            Text(
+                if (activeDays == 0) "Your first little square is waiting." else "$activeDays days with a little German in the last four weeks.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Quiet,
+                modifier = Modifier.padding(top = 14.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun Learn(larpMode: Boolean, openSettings: () -> Unit, openPrompt: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(if (larpMode) "QUESTBOOK" else "LEARN", color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp); Text(if (larpMode) "Choose a path. Each quest opens a practice chat." else "Choose a way in. Each one opens a real practice chat.", color = Soft, fontFamily = Body, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp)) }
-            SettingsButton(openSettings)
+private fun PracticeCard(icon: Int, title: String, body: String, accent: Color, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Surface1)
+    ) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(17.dp)).background(Surface2), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        ActionCard(if (larpMode) "Story quests" else "Stories", "Scenes you can remember and continue", if (larpMode) "BEGIN QUEST" else "START STORY", Amber) { openPrompt("Start a short A1 German story about ordering food. Use simple sentences and let me choose the next action.") }
-        ActionCard(if (larpMode) "Tavern conversation" else "Conversation", "Everyday German with natural phrasing", if (larpMode) "START TALK" else "START TALK", Grass) { openPrompt("Have a relaxed A1 German conversation with me about my morning. Ask one question at a time and correct gently.") }
-        ActionCard(if (larpMode) "Decode a phrase" else "Understand", "A clear explanation when a pattern feels strange", "EXPLAIN", Honey) { openPrompt("Teach me one useful German pattern in a Language Transfer-style explanation. Use English briefly, then give three simple examples.") }
-        ActionCard("Remember", "Bring useful frequency words back at the right time", "RECALL", Amber) { openPrompt("Give me a five-word German recall practice from everyday A1 vocabulary. Ask me one word at a time and explain mistakes briefly.") }
-        ActionCard("Practice", "Short contextual prompts from your life", "PRACTISE", Grass) { openPrompt("Give me a tiny Seedlang-style German practice scene based on everyday life. Let me answer and respond naturally.") }
-        Text("KLAR adapts the next step to your level, interests, mistakes, and pace.", color = Leaf, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 5.dp, bottom = 18.dp))
     }
 }
 
 @Composable
-private fun Settings(settings: KlarSettings, store: LocalStore, refresh: () -> Unit, replayTour: () -> Unit, onClose: () -> Unit) {
+private fun Chat(
+    settings: KlarSettings,
+    store: LocalStore,
+    sessionId: String,
+    revision: Int,
+    seed: String?,
+    onSeedConsumed: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onNewChat: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onDataChanged: () -> Unit
+) {
     val context = LocalContext.current
-    var provider by remember(settings.provider) { mutableStateOf(settings.provider) }; var model by remember(settings.model) { mutableStateOf(settings.model) }; var key by remember { mutableStateOf("") }; var tone by remember(settings.tone) { mutableStateOf(settings.tone) }
-    var nudgeTime by remember(settings.nudgeHour, settings.nudgeMinute) { mutableStateOf(String.format(Locale.ROOT, "%02d:%02d", settings.nudgeHour, settings.nudgeMinute)) }
-    val parsedNudgeTime = remember(nudgeTime) {
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    var session by remember(sessionId) {
+        mutableStateOf(store.sessions().firstOrNull { it.id == sessionId } ?: store.currentSession())
+    }
+    var draft by rememberSaveable(sessionId) { mutableStateOf("") }
+    var busy by rememberSaveable(sessionId) { mutableStateOf(false) }
+    var error by rememberSaveable(sessionId) { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(sessionId, revision) {
+        session = store.sessions().firstOrNull { it.id == sessionId } ?: store.currentSession()
+    }
+    LaunchedEffect(seed, sessionId) {
+        if (!seed.isNullOrBlank()) {
+            draft = seed
+            onSeedConsumed()
+        }
+    }
+    LaunchedEffect(session.id, session.messages.size, busy) {
+        val lastItem = session.messages.size + if (busy) 1 else 0
+        if (lastItem > 0) listState.animateScrollToItem(lastItem - 1)
+    }
+
+    fun sendMessage() {
+        val prompt = draft.trim()
+        if (prompt.isEmpty() || busy) return
+        draft = ""
+        error = null
+        focusManager.clearFocus()
+        store.addMessages(StoredMessage("user", prompt))
+        store.addMemory("Learner said: ${prompt.take(220)}")
+        session = store.currentSession()
+        busy = true
+        onDataChanged()
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                ProviderClient().ask(
+                    settings.provider,
+                    settings.model,
+                    store.apiKey(),
+                    prompt,
+                    store.memory().joinToString("\n"),
+                    settings.tone,
+                    settings.larpMode
+                )
+            }
+            result.onSuccess { answer ->
+                store.addMessages(StoredMessage("assistant", answer))
+                session = store.currentSession()
+                onDataChanged()
+            }.onFailure { failure ->
+                error = failure.message ?: "KLAR could not answer right now. Try again in a moment."
+                session = store.currentSession()
+            }
+            busy = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onOpenHistory, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open chat history" }) {
+                Icon(painterResource(R.drawable.ic_menu), contentDescription = null, tint = Ink)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text(session.title, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (settings.larpMode) "A quiet table for German" else "German, at your pace", style = MaterialTheme.typography.bodyMedium, color = Quiet, maxLines = 1)
+            }
+            IconButton(onClick = onNewChat, modifier = Modifier.size(48.dp).semantics { contentDescription = "Start a new chat" }) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = AmberBright)
+            }
+            IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open settings" }) {
+                Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
+            }
+        }
+        HorizontalDivider(color = Surface2)
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (session.messages.isEmpty()) {
+                item(key = "empty-chat") { EmptyChat(settings.name, settings.larpMode) { draft = it } }
+            }
+            items(session.messages, key = { "${session.id}-${it.time}-${it.role}" }) { message ->
+                MessageBubble(message)
+            }
+            if (busy) {
+                item(key = "typing") {
+                    Row(
+                        Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = AmberBright, strokeWidth = 2.dp)
+                        Text(if (settings.larpMode) "KLAR is dreaming up a reply…" else "KLAR is thinking…", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(start = 10.dp))
+                    }
+                }
+            }
+        }
+
+        error?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp))
+        }
+        ChatComposer(
+            value = draft,
+            onValueChange = { draft = it },
+            enabled = !busy,
+            onSend = { sendMessage() },
+            larpMode = settings.larpMode
+        )
+    }
+}
+
+@Composable
+private fun EmptyChat(name: String, larpMode: Boolean, onSuggestion: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(74.dp).clip(RoundedCornerShape(26.dp)).background(Surface1), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.klar_logo), contentDescription = "KLAR spark", contentScale = ContentScale.Fit, modifier = Modifier.size(54.dp))
+        }
+        Text("Hi ${name.ifBlank { "there" }}.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
+        Text(
+            if (larpMode) "Pick a small quest. We'll keep the German clear." else "What would you like to say in German today?",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Soft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp, bottom = 18.dp)
+        )
+        AssistChip(onClick = { onSuggestion("Help me order a coffee in German. Keep it A1 and ask one thing at a time.") }, label = { Text("Order a coffee") }, leadingIcon = { Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp)) })
+        AssistChip(onClick = { onSuggestion("Start a relaxed A1 German conversation about my day. Ask one question at a time.") }, label = { Text("Talk about my day") }, leadingIcon = { Icon(painterResource(R.drawable.ic_chat), contentDescription = null, modifier = Modifier.size(18.dp)) })
+    }
+}
+
+@Composable
+private fun ChatComposer(value: String, onValueChange: (String) -> Unit, enabled: Boolean, onSend: () -> Unit, larpMode: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().imePadding().padding(horizontal = 12.dp, vertical = 10.dp)
+            .clip(RoundedCornerShape(28.dp)).background(Surface1).border(1.dp, Surface2, RoundedCornerShape(28.dp)).padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            placeholder = { Text(if (larpMode) "Say it your way…" else "Write in English or Deutsch…", color = Quiet) },
+            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 54.dp).heightIn(max = 140.dp),
+            shape = RoundedCornerShape(24.dp),
+            maxLines = 5,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { onSend() }),
+            textStyle = MaterialTheme.typography.bodyLarge,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
+                focusedBorderColor = Color.Transparent,
+                unfocusedBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+                cursorColor = AmberBright
+            )
+        )
+        IconButton(
+            onClick = onSend,
+            enabled = enabled && value.isNotBlank(),
+            modifier = Modifier.padding(start = 3.dp, bottom = 3.dp).size(48.dp).clip(CircleShape).background(if (enabled && value.isNotBlank()) AmberBright else Surface2).semantics { contentDescription = "Send message" }
+        ) {
+            Icon(painterResource(R.drawable.ic_send), contentDescription = null, tint = if (enabled && value.isNotBlank()) Night else Quiet)
+        }
+    }
+}
+
+@Composable
+private fun MessageBubble(message: StoredMessage) {
+    val fromUser = message.role == "user"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
+        Text(
+            text = message.text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = Ink,
+            modifier = Modifier.widthIn(max = 340.dp).clip(
+                RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = if (fromUser) 22.dp else 7.dp, bottomEnd = if (fromUser) 7.dp else 22.dp)
+            ).background(if (fromUser) Wine else Surface1).padding(horizontal = 17.dp, vertical = 13.dp)
+        )
+    }
+}
+
+@Composable
+private fun ChatHistoryDrawer(
+    sessions: List<ChatSession>,
+    selectedId: String,
+    larpMode: Boolean,
+    onNewChat: () -> Unit,
+    onSelect: (ChatSession) -> Unit,
+    onRename: (String, String) -> Unit,
+    onDelete: (String) -> Unit
+) {
+    var renameTarget by remember { mutableStateOf<ChatSession?>(null) }
+    var deleteTarget by remember { mutableStateOf<ChatSession?>(null) }
+    var renameText by remember { mutableStateOf("") }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.klar_logo), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(38.dp))
+            Column(Modifier.padding(start = 10.dp)) {
+                Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
+                Text(if (larpMode) "The logbook" else "Your conversations", style = MaterialTheme.typography.bodyMedium, color = Soft)
+            }
+        }
+        FilledTonalButton(
+            onClick = onNewChat,
+            modifier = Modifier.fillMaxWidth().padding(top = 22.dp).heightIn(min = 54.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = Wine, contentColor = Ink)
+        ) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(21.dp))
+            Text(if (larpMode) "New scene" else "New chat", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 10.dp))
+        }
+        Text(if (larpMode) "RECENT TALES" else "RECENT CHATS", style = MaterialTheme.typography.labelLarge, color = Quiet, modifier = Modifier.padding(top = 26.dp, bottom = 10.dp))
+        HorizontalDivider(color = Surface2)
+        if (sessions.isEmpty()) {
+            Text("Your first conversation will appear here.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(vertical = 22.dp))
+        } else {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(sessions, key = { it.id }) { item ->
+                    ConversationRow(
+                        session = item,
+                        selected = item.id == selectedId,
+                        onSelect = { onSelect(item) },
+                        onRename = { renameTarget = item; renameText = item.title },
+                        onDelete = { deleteTarget = item }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Saved on this phone. No KLAR account needed.", style = MaterialTheme.typography.bodyMedium, color = Quiet)
+    }
+
+    renameTarget?.let { item ->
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text("Give this chat a name") },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it.take(80) },
+                    singleLine = true,
+                    label = { Text("Chat name") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = renameText.isNotBlank(), onClick = { onRename(item.id, renameText); renameTarget = null }) { Text("Save name") }
+            },
+            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Cancel") } }
+        )
+    }
+    deleteTarget?.let { item ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete this conversation?") },
+            text = { Text("“${item.title}” and its messages will be removed from this phone. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = { onDelete(item.id); deleteTarget = null }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Keep chat") } }
+        )
+    }
+}
+
+@Composable
+private fun ConversationRow(session: ChatSession, selected: Boolean, onSelect: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    var menuOpen by rememberSaveable(session.id) { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (selected) Surface2 else Color.Transparent).clickable(onClick = onSelect).padding(start = 14.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+            Text(session.title, style = MaterialTheme.typography.bodyLarge, color = if (selected) AmberBright else Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${session.messages.size} messages", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 2.dp))
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = "More actions for ${session.title}" }) {
+                Icon(painterResource(R.drawable.ic_more), contentDescription = null, tint = Soft)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Rename") },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                    onClick = { menuOpen = false; onRename() }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete") },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    onClick = { menuOpen = false; onDelete() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Learn(larpMode: Boolean, onOpenSettings: () -> Unit, onPractice: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp)) {
+        ScreenHeader(
+            title = if (larpMode) "Questbook" else "Learn",
+            subtitle = if (larpMode) "Pick a path. We'll keep the German clear." else "A few ways to practise, all at your pace.",
+            onSettings = onOpenSettings
+        )
+        Text("Choose your kind of moment", style = MaterialTheme.typography.headlineMedium, color = Ink, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
+        Text("Every card opens a chat you can shape yourself.", style = MaterialTheme.typography.bodyLarge, color = Soft)
+        PracticeCard(R.drawable.ic_spark, if (larpMode) "A story quest" else "Follow a story", "Make a small scene memorable enough to keep.", AmberBright) {
+            onPractice("Start a short A1 German story about ordering food. Use clear simple sentences and let me choose the next action.")
+        }
+        PracticeCard(R.drawable.ic_chat, if (larpMode) "Tavern talk" else "Everyday conversation", "Natural phrases, gentle corrections, no role-play required.", Honey) {
+            onPractice("Have a relaxed A1 German conversation with me about my morning. Ask one question at a time and correct gently.")
+        }
+        PracticeCard(R.drawable.ic_learn, "Untangle a phrase", "Understand one useful pattern with examples from real life.", Sage) {
+            onPractice("Explain one useful German sentence pattern in plain English, then show three natural A1 examples.")
+        }
+        PracticeCard(R.drawable.ic_spark, "Bring words back", "A friendly recall round, one useful word at a time.", AmberBright) {
+            onPractice("Give me a five-word everyday A1 German recall practice. Ask one word at a time and explain mistakes briefly.")
+        }
+        Text("No points for speed. A small useful phrase counts.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 22.dp, bottom = 18.dp))
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    settings: KlarSettings,
+    store: LocalStore,
+    onRefresh: () -> Unit,
+    onReplayTour: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var provider by remember(settings.provider) { mutableStateOf(settings.provider) }
+    var model by remember(settings.model) { mutableStateOf(settings.model) }
+    var key by remember { mutableStateOf("") }
+    var tone by remember(settings.tone) { mutableStateOf(settings.tone) }
+    var nudgeTime by remember(settings.nudgeHour, settings.nudgeMinute) {
+        mutableStateOf(String.format(Locale.ROOT, "%02d:%02d", settings.nudgeHour, settings.nudgeMinute))
+    }
+    val parsedTime = remember(nudgeTime) {
         val parts = nudgeTime.trim().split(":")
         val hour = parts.getOrNull(0)?.toIntOrNull()
         val minute = parts.getOrNull(1)?.toIntOrNull()
@@ -304,81 +1060,303 @@ private fun Settings(settings: KlarSettings, store: LocalStore, refresh: () -> U
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         store.updateNotifications(granted)
-        if (granted) NotificationNudges.schedule(context, settings.nudgeHour, settings.nudgeMinute) else NotificationNudges.cancel(context)
-        refresh()
+        if (granted) NotificationNudges.schedule(context, settings.nudgeHour, settings.nudgeMinute)
+        else NotificationNudges.cancel(context)
+        onRefresh()
+        Toast.makeText(context, if (granted) "Daily nudge is on" else "Notifications are still off", Toast.LENGTH_SHORT).show()
     }
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) writeExport(context, uri, store.exportJson()) }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) { val result = readImport(context, uri, store); Toast.makeText(context, result, Toast.LENGTH_SHORT).show(); refresh() } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(if (settings.larpMode) "THE CAMP KIT" else "SETTINGS", color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp); Text("Keep KLAR private, personal, and easy to change.", color = Soft, fontFamily = Body, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp)) }
-            TextButton(onClick = onClose) { Text(if (settings.larpMode) "← BASE" else "← HOME", color = Honey, fontFamily = Display, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) writeExport(context, uri, store.exportJson())
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val result = readImport(context, uri, store)
+            Toast.makeText(context, result, Toast.LENGTH_SHORT).show()
+            onRefresh()
         }
-        Spacer(Modifier.height(12.dp))
-        Panel(if (settings.larpMode) "VOICE & WORLD" else "APP VOICE", Honey) {
-            Text(if (settings.larpMode) "Use playful role-playing names throughout the main navigation and practice prompts." else "Turn on a gentle role-playing vocabulary for the main app screens.", color = Soft, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp)
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (settings.larpMode) "LARP mode is on" else "LARP mode", color = Ink, fontFamily = Display, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Switch(checked = settings.larpMode, onCheckedChange = { store.updateLarpMode(it); refresh() })
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }) {
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = null, tint = Ink)
+            }
+            Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                Text("Settings", style = MaterialTheme.typography.headlineMedium, color = Ink)
+                Text("Shape the way KLAR feels and sounds.", style = MaterialTheme.typography.bodyMedium, color = Soft)
             }
         }
-        Panel("DAILY NUDGE", Amber) {
-            Text("Choose one local reminder each day. Use 24-hour time.", color = Soft, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp)
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(if (settings.larpMode) "Daily quest reminder" else "Daily reminder", color = Ink, fontFamily = Display, fontSize = 12.sp); Text("You can change or turn this off any time.", color = Soft, fontFamily = Body, fontSize = 10.sp) }
-                Switch(checked = settings.notifications, onCheckedChange = { enabled ->
-                    if (!enabled) { store.updateNotifications(false); NotificationNudges.cancel(context); refresh() }
-                    else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    else { store.updateNotifications(true); NotificationNudges.schedule(context, settings.nudgeHour, settings.nudgeMinute); refresh() }
-                })
+        Spacer(Modifier.height(14.dp))
+
+        SettingsCard("A little role-play", "The names change. German stays clear.") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(if (settings.larpMode) "LARP mode is on" else "LARP mode", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(if (settings.larpMode) "Base · Tavern · Questbook" else "Turn on a playful vocabulary for your practice space.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
+                }
+                Switch(
+                    checked = settings.larpMode,
+                    onCheckedChange = { store.updateLarpMode(it); onRefresh() }
+                )
             }
-            Field(nudgeTime, { nudgeTime = it.take(5) }, "Time (HH:MM)", "20:30")
-            PrimaryButton("SAVE NUDGE TIME", parsedNudgeTime != null) { parsedNudgeTime?.let { (hour, minute) -> store.updateNudgeTime(hour, minute); if (settings.notifications) NotificationNudges.schedule(context, hour, minute); Toast.makeText(context, "Daily nudge time saved", Toast.LENGTH_SHORT).show(); refresh() } }
         }
-        Panel("AI PROVIDER", Amber) { ProviderPicker(provider) { provider = it; model = it.defaultModel }; Field(model, { model = it }, "Model", provider.defaultModel); Field(key, { key = it }, "Replace API key", provider.hint, true); PrimaryButton("SAVE PROVIDER", key.isNotBlank()) { store.updateProvider(provider, model, key); key = ""; refresh() } }
-        Panel("TEACHING STYLE", Grass) { Field(tone, { tone = it }, "Style", "Friendly, patient, concise"); PrimaryButton("SAVE STYLE") { store.updateTone(tone); refresh() } }
-        Panel("YOUR DATA", Honey) {
-            Text("Chats and memory stay on this device. Export a JSON backup or import one from another KLAR install.", color = Soft, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp)
-            OutlineAction("EXPORT ALL CHATS") { exportLauncher.launch("klar-chats.json") }
-            OutlineAction("IMPORT CHATS") { importLauncher.launch(arrayOf("application/json", "text/plain")) }
+
+        SettingsCard("Daily nudge", "A gentle reminder, at a time you choose.") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(if (settings.larpMode) "A little quest each day" else "Daily German nudge", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text("It is scheduled on this phone. You can turn it off any time.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
+                }
+                Switch(
+                    checked = settings.notifications,
+                    onCheckedChange = { enabled ->
+                        if (!enabled) {
+                            store.updateNotifications(false)
+                            NotificationNudges.cancel(context)
+                            onRefresh()
+                            Toast.makeText(context, "Daily nudge is off", Toast.LENGTH_SHORT).show()
+                        } else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            store.updateNotifications(true)
+                            NotificationNudges.schedule(context, settings.nudgeHour, settings.nudgeMinute)
+                            onRefresh()
+                            Toast.makeText(context, "Daily nudge is on", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+            }
+            AppField(nudgeTime, { nudgeTime = it.take(5) }, "Reminder time (24-hour)", "20:30")
+            PrimaryButton("Save reminder time", enabled = parsedTime != null) {
+                parsedTime?.let { (hour, minute) ->
+                    store.updateNudgeTime(hour, minute)
+                    if (settings.notifications) NotificationNudges.schedule(context, hour, minute)
+                    Toast.makeText(context, "Reminder time saved", Toast.LENGTH_SHORT).show()
+                    onRefresh()
+                }
+            }
         }
-        Panel("HELP", Soul) { Text("See the app tour again to learn where New chat, History, Learn, and data tools live.", color = Soft, fontFamily = Body, fontSize = 12.sp, lineHeight = 18.sp); OutlineAction("REPLAY APP TOUR", Ink, replayTour) }
+
+        SettingsCard("AI provider", "Your key connects directly to the provider you choose.") {
+            ProviderPicker(provider) { provider = it; model = it.defaultModel }
+            AppField(model, { model = it }, "Model", provider.defaultModel)
+            AppField(key, { key = it }, "Replace API key", provider.hint, secret = true)
+            Text("Leave the key blank to keep the one already stored on this phone.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 8.dp))
+            PrimaryButton("Save provider", enabled = provider == settings.provider || key.isNotBlank()) {
+                store.updateProvider(provider, model, key)
+                key = ""
+                onRefresh()
+                Toast.makeText(context, "AI provider settings saved", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        SettingsCard("Teaching style", "Tell KLAR how you want explanations and corrections to feel.") {
+            AppField(
+                value = tone,
+                onValueChange = { tone = it },
+                label = "How should KLAR teach?",
+                placeholder = "Warm, patient, concise. Correct one useful mistake at a time.",
+                multiline = true
+            )
+            Text("This is added to future AI requests. It does not change older replies.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 8.dp))
+            PrimaryButton("Save teaching style", enabled = tone.isNotBlank()) {
+                store.updateTone(tone)
+                onRefresh()
+                Toast.makeText(context, "Teaching style saved", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        SettingsCard("Your chats and notes", "Your learning history stays in app-private storage on this phone.") {
+            Text("Make a JSON backup before moving to another phone. The export includes your chats and learning notes, so keep it somewhere private.", style = MaterialTheme.typography.bodyMedium, color = Soft)
+            SecondaryButton("Export all chats") { exportLauncher.launch("klar-chats.json") }
+            SecondaryButton("Import a backup") { importLauncher.launch(arrayOf("application/json", "text/plain")) }
+        }
+
+        SettingsCard("Help and app guide", "Clear answers for setup, chat history, privacy, reminders, and troubleshooting.") {
+            SecondaryButton("Open the KLAR field guide", icon = R.drawable.ic_arrow_forward) { openWeb(context, KLAR_GUIDE_URL) }
+            SecondaryButton("Replay the app tour", icon = R.drawable.ic_spark, onClick = onReplayTour)
+        }
+
+        SettingsCard("About KLAR", "German for the life you are already living.") {
+            Text("KLAR has no account system or KLAR backend. The provider you select receives the prompt and relevant learning notes only when you send a message.", style = MaterialTheme.typography.bodyMedium, color = Soft)
+            Text("Website: vijayarkananduri.github.io/klar-ai", style = MaterialTheme.typography.bodyMedium, color = AmberBright, modifier = Modifier.padding(top = 10.dp))
+            SecondaryButton("Visit the KLAR website", icon = R.drawable.ic_arrow_forward) { openWeb(context, KLAR_SITE_URL) }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
-@Composable private fun BrandHeader(onSettings: () -> Unit) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { LogoMark(Modifier.size(42.dp)); Column(Modifier.weight(1f).padding(start = 10.dp)) { Text("KLAR", color = Amber, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 1.8.sp); Text("German, made personal", color = Leaf, fontFamily = Body, fontSize = 10.sp) }; SettingsButton(onSettings) } }
-@Composable private fun SettingsButton(onClick: () -> Unit) { OutlinedButton(onClick = onClick, modifier = Modifier.size(42.dp).semantics { contentDescription = "Open settings" }, shape = CircleShape, contentPadding = PaddingValues(0.dp)) { Text("⚙︎", color = Honey, fontFamily = Body, fontSize = 18.sp) } }
-@Composable private fun LogoCard(modifier: Modifier) { Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo), "KLAR organic logo", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) } }
-@Composable private fun LogoMark(modifier: Modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo), "KLAR logo", contentScale = ContentScale.Crop, modifier = modifier.clip(CircleShape).background(Color.White)) }
-@Composable private fun OnboardTitle(text: String) { Text(text, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 10.dp)) }
-@Composable private fun FeatureLine(title: String, body: String, color: Color) { Row(Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(CircleShape).background(color)); Column(Modifier.padding(start = 11.dp)) { Text(title, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(body, color = Soft, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp)) } } }
-@Composable private fun SectionLabel(text: String) { Text(text, color = Leaf, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
-@Composable private fun StatCard(label: String, value: String, color: Color, modifier: Modifier) { Column(modifier.clip(RoundedCornerShape(17.dp)).background(Surface1).padding(12.dp)) { Text(label, color = Leaf, fontFamily = Display, fontSize = 8.sp, letterSpacing = 1.sp); Text(value, color = color, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 7.dp)) } }
-@Composable private fun ActionCard(title: String, body: String, action: String, color: Color, onClick: () -> Unit) { Column(Modifier.fillMaxWidth().padding(top = 9.dp).clip(RoundedCornerShape(20.dp)).background(Surface1).clickable(onClick = onClick).padding(15.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(title, color = color, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp); Text(body, color = Soft, fontFamily = Body, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp)) }; Text(action, color = color, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = .5.sp) } } }
-@Composable private fun Panel(label: String, color: Color, content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(Surface1).padding(15.dp)) { Text(label, color = color, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.3.sp); content() } }
-@Composable private fun OutlineAction(label: String, color: Color = Amber, onClick: () -> Unit) { OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(vertical = 10.dp)) { Text(label, color = color, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = .7.sp) } }
-@Composable private fun SmallButton(label: String, color: Color, onClick: () -> Unit) { TextButton(onClick = onClick, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) { Text(label, color = if (color == Surface2) Soft else Amber, fontFamily = Display, fontSize = 9.sp, fontWeight = FontWeight.Bold) } }
-@Composable private fun MessageBubble(message: StoredMessage) { Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = if (message.role == "user") Arrangement.End else Arrangement.Start) { Text(message.text, color = Ink, fontFamily = Body, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.widthIn(max = 315.dp).clip(RoundedCornerShape(18.dp)).background(if (message.role == "user") Soul else Surface1).padding(13.dp)) } }
-@Composable private fun EmptyChat(name: String) { Column(Modifier.fillMaxWidth().padding(top = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) { LogoMark(Modifier.size(68.dp)); Text("Hello, ${name.ifBlank { "friend" }}", color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.padding(top = 13.dp)); Text("Start in English or German. I will help you make it useful.", color = Soft, fontFamily = Body, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(12.dp)) } }
-@Composable private fun ProviderPicker(selected: Provider, onSelect: (Provider) -> Unit) { var expanded by remember { mutableStateOf(false) }; Box { OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp)) { Text("${selected.title} · ${selected.hint}", color = Ink, fontFamily = Body, fontSize = 12.sp) }; DropdownMenu(expanded, { expanded = false }) { Provider.values().forEach { provider -> DropdownMenuItem(text = { Text(provider.title) }, onClick = { onSelect(provider); expanded = false }) } } } }
-@Composable private fun Field(value: String, onChange: (String) -> Unit, label: String, placeholder: String, secret: Boolean = false) { OutlinedTextField(value, onChange, label = { Text(label) }, placeholder = { Text(placeholder) }, singleLine = true, visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None, keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Amber, unfocusedBorderColor = Leaf.copy(alpha = .35f), focusedLabelColor = Amber, cursorColor = Amber)) }
-@Composable private fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) { Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 7.dp), shape = RoundedCornerShape(22.dp), colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Amoled, disabledContainerColor = Amber.copy(alpha = .28f))) { Text(label, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.1.sp) } }
-@Composable private fun FloatingNav(selected: Int, larpMode: Boolean, onSelect: (Int) -> Unit) {
-    val labels = if (larpMode) listOf("BASE", "TAVERN", "QUESTBOOK") else listOf("HOME", "CHAT", "LEARN")
-    val glyphs = listOf("⌂", "◌", "✦")
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).height(60.dp).clip(CircleShape).background(Surface1).border(1.dp, Leaf.copy(alpha = .2f), CircleShape).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        labels.forEachIndexed { index, label ->
-            val active = index == selected
-            Box(Modifier.weight(if (active) 1.4f else .8f).fillMaxHeight().clip(CircleShape).background(if (active) Soul else Color.Transparent).clickable { onSelect(index) }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-                if (active) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(glyphs[index], color = Honey, fontFamily = Display, fontSize = 14.sp, lineHeight = 15.sp)
-                    Text(label, color = Ink, fontFamily = Display, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .35.sp, maxLines = 1)
-                } else Text(glyphs[index], color = Soft, fontFamily = Display, fontSize = 18.sp, lineHeight = 19.sp)
+@Composable
+private fun BrandHeader(larpMode: Boolean, onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.klar_logo), contentDescription = "KLAR logo", contentScale = ContentScale.Fit, modifier = Modifier.size(42.dp))
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
+            Text(if (larpMode) "Your pocket-sized guild" else "German, made personal", style = MaterialTheme.typography.bodyMedium, color = Quiet)
+        }
+        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open settings" }) {
+            Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
+        }
+    }
+}
+
+@Composable
+private fun ScreenHeader(title: String, subtitle: String, onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = Ink)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Soft)
+        }
+        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open settings" }) {
+            Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
+        }
+    }
+}
+
+@Composable
+private fun LogoCard(modifier: Modifier) {
+    Card(modifier = modifier, shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Surface1)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.klar_logo), contentDescription = "KLAR organic spark logo", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(title: String, detail: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = Surface1),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Ink)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 54.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = AmberBright, contentColor = Night, disabledContainerColor = Surface2, disabledContentColor = Quiet)
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun SecondaryButton(label: String, icon: Int? = null, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp),
+        shape = RoundedCornerShape(17.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = if (icon != null) 10.dp else 0.dp))
+    }
+}
+
+@Composable
+private fun AppField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    secret: Boolean = false,
+    multiline: Boolean = false
+) {
+    val fieldModifier = if (multiline) Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 112.dp) else Modifier.fillMaxWidth().padding(top = 10.dp)
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = { Text(placeholder) },
+        singleLine = !multiline,
+        maxLines = if (multiline) 5 else 1,
+        visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+        modifier = fieldModifier,
+        textStyle = MaterialTheme.typography.bodyLarge,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = AmberBright,
+            unfocusedBorderColor = Quiet.copy(alpha = 0.55f),
+            focusedLabelColor = AmberBright,
+            cursorColor = AmberBright
+        )
+    )
+}
+
+@Composable
+private fun ProviderPicker(selected: Provider, onSelect: (Provider) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 54.dp),
+            shape = RoundedCornerShape(17.dp)
+        ) {
+            Text("${selected.title} · ${selected.hint}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Provider.values().forEach { provider ->
+                DropdownMenuItem(
+                    text = { Text(provider.title, style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { onSelect(provider); expanded = false }
+                )
             }
         }
     }
 }
-private fun greeting(name: String): String { val hour = java.time.LocalTime.now().hour; val prefix = when { hour < 5 -> "Good night"; hour < 12 -> "Good morning"; hour < 17 -> "Good afternoon"; else -> "Good evening" }; return "$prefix, ${name.ifBlank { "friend" }}" }
-private fun shareCurrentChat(context: Context, session: ChatSession) { val text = buildString { appendLine("KLAR · ${session.title}"); appendLine(); session.messages.forEach { appendLine("${if (it.role == "user") "You" else "KLAR"}: ${it.text}"); appendLine() } }; runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }, "Export chat")) }.onFailure { Toast.makeText(context, "Could not open a sharing app", Toast.LENGTH_SHORT).show() } }
-private fun writeExport(context: Context, uri: Uri, text: String) { runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }; Toast.makeText(context, "KLAR chats exported", Toast.LENGTH_SHORT).show() }.onFailure { Toast.makeText(context, "Could not export chats", Toast.LENGTH_SHORT).show() } }
-private fun readImport(context: Context, uri: Uri, store: LocalStore): String = runCatching { val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Empty file"); "Imported ${store.importJson(raw).getOrThrow()} chats" }.getOrElse { it.message ?: "Could not import chats" }
+
+private fun greeting(name: String): String {
+    val hour = java.time.LocalTime.now().hour
+    val prefix = when {
+        hour < 5 -> "A quiet hello"
+        hour < 12 -> "Good morning"
+        hour < 17 -> "Good afternoon"
+        else -> "Good evening"
+    }
+    return "$prefix, ${name.ifBlank { "friend" }}."
+}
+
+private fun openWeb(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        .onFailure { Toast.makeText(context, "Could not open the KLAR guide", Toast.LENGTH_SHORT).show() }
+}
+
+private fun shareCurrentChat(context: Context, session: ChatSession) {
+    val text = buildString {
+        appendLine("KLAR · ${session.title}")
+        appendLine()
+        session.messages.forEach { message ->
+            appendLine("${if (message.role == "user") "You" else "KLAR"}: ${message.text}")
+            appendLine()
+        }
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }, "Share this chat"))
+    }.onFailure { Toast.makeText(context, "Could not open a sharing app", Toast.LENGTH_SHORT).show() }
+}
+
+private fun writeExport(context: Context, uri: Uri, text: String) {
+    runCatching {
+        context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+        Toast.makeText(context, "KLAR backup saved", Toast.LENGTH_SHORT).show()
+    }.onFailure { Toast.makeText(context, "Could not export chats", Toast.LENGTH_SHORT).show() }
+}
+
+private fun readImport(context: Context, uri: Uri, store: LocalStore): String = runCatching {
+    val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("The file is empty.")
+    "Imported ${store.importJson(raw).getOrThrow()} conversations"
+}.getOrElse { it.message ?: "Could not import chats" }

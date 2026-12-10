@@ -93,6 +93,26 @@ class LocalStore(context: Context) {
     fun messages(): List<StoredMessage> = currentSession().messages
     fun selectSession(id: String) { if (sessions().any { it.id == id }) prefs.edit().putString("current_session", id).apply() }
 
+    fun renameSession(id: String, title: String): Boolean {
+        val cleanTitle = title.trim().take(80)
+        if (cleanTitle.isBlank()) return false
+        val current = sessions()
+        if (current.none { it.id == id }) return false
+        writeSessions(current.map { session ->
+            if (session.id == id) session.copy(title = cleanTitle, updated = System.currentTimeMillis()) else session
+        })
+        return true
+    }
+
+    fun deleteSession(id: String): ChatSession {
+        val wasCurrent = currentId() == id
+        val remaining = sessions().filterNot { it.id == id }
+        writeSessions(remaining)
+        if (remaining.isEmpty()) return createNewSession()
+        if (wasCurrent) selectSession(remaining.first().id)
+        return currentSession()
+    }
+
     fun createNewSession(title: String = "New conversation"): ChatSession {
         val session = ChatSession(System.currentTimeMillis().toString(), title, emptyList(), System.currentTimeMillis())
         writeSessions((sessions() + session).sortedByDescending { it.updated }.take(30))
