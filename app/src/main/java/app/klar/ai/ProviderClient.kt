@@ -6,7 +6,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class ProviderClient {
-    fun ask(provider: Provider, model: String, apiKey: String, prompt: String, context: String): Result<String> = runCatching {
+    fun ask(
+        provider: Provider,
+        model: String,
+        apiKey: String,
+        prompt: String,
+        context: String,
+        conversation: List<StoredMessage> = emptyList()
+    ): Result<String> = runCatching {
         require(apiKey.isNotBlank()) { "Add an API key in Settings before chatting." }
         val system = """
             You are KLAR, a warm, precise German-learning friend.
@@ -20,10 +27,21 @@ class ProviderClient {
             Relevant private on-device memory:
             $context
         """.trimIndent()
+        val safeModel = model.trim().ifBlank { provider.defaultModel }
         val (endpoint, body) = when (provider) {
-            Provider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey" to JSONObject()
-                .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
-                .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+            Provider.GEMINI -> {
+                val contents = JSONArray()
+                conversation.takeLast(20).forEach { message ->
+                    contents.put(JSONObject().put("role", if (message.role == "assistant") "model" else "user")
+                        .put("parts", JSONArray().put(JSONObject().put("text", message.text))))
+                }
+                if (contents.length() == 0 || conversation.lastOrNull()?.text != prompt) {
+                    contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt))))
+                }
+                "https://generativelanguage.googleapis.com/v1beta/models/$safeModel:generateContent?key=$apiKey" to JSONObject()
+                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+                    .put("contents", contents)
+            }
             else -> {
                 val base = when (provider) {
                     Provider.GROQ -> "https://api.groq.com/openai/v1/chat/completions"
@@ -33,8 +51,14 @@ class ProviderClient {
                     Provider.CUSTOM -> "https://api.openai.com/v1/chat/completions"
                     Provider.GEMINI -> ""
                 }
-                base to JSONObject().put("model", model).put("temperature", 0.72).put("stream", false)
-                    .put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", system)).put(JSONObject().put("role", "user").put("content", prompt)))
+                val messages = JSONArray().put(JSONObject().put("role", "system").put("content", system))
+                conversation.takeLast(20).forEach { message ->
+                    messages.put(JSONObject().put("role", message.role).put("content", message.text))
+                }
+                if (conversation.isEmpty() || conversation.lastOrNull()?.text != prompt) {
+                    messages.put(JSONObject().put("role", "user").put("content", prompt))
+                }
+                base to JSONObject().put("model", safeModel).put("temperature", 0.72).put("stream", false).put("messages", messages)
             }
         }
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -48,9 +72,22 @@ class ProviderClient {
         connection.outputStream.use { it.write(body.toString().toByteArray()) }
         val code = connection.responseCode
         val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-        val raw = stream.bufferedReader().use { it.readText() }
-        if (code !in 200..299) error("${provider.title} returned $code. Check the key, model, or rate limit.")
+        val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw ApiException(errorMessage(provider, code, raw))
         clean(parse(provider, JSONObject(raw)))
+    }.recoverCatching { throwable ->
+        throw if (throwable is ApiException) throwable else ApiException(throwable.message ?: "KLAR could not reach the provider.")
+    }
+
+    private fun errorMessage(provider: Provider, code: Int, raw: String): String {
+        val lower = raw.lowercase()
+        return when {
+            code == 429 || lower.contains("quota") || lower.contains("rate limit") ->
+                "This provider's AI limit has been reached. Wait a little, check your provider quota, or switch provider in Settings. Your chat is still saved on this device."
+            code == 401 || code == 403 -> "${provider.title} rejected the key. Check it in Settings and try again."
+            code == 404 -> "${provider.title} could not find that model. Choose a current model in Settings."
+            else -> "${provider.title} returned an error ($code). Check the model, key, and connection, then try again."
+        }
     }
 
     private fun parse(provider: Provider, json: JSONObject): String = when (provider) {
@@ -58,11 +95,9 @@ class ProviderClient {
         else -> json.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
     }
 
-    private fun clean(value: String): String = value
-        .replace(Regex("```[\\s\\S]*?```"), "")
-        .replace(Regex("(^|\\n)\\s*#{1,6}\\s*"), "$1")
-        .replace("**", "")
-        .replace("__", "")
-        .replace(Regex("\\n{3,}"), "\n\n")
-        .trim()
+    private fun clean(value: String): String = value.replace(Regex("```[\\s\\S]*?```"), "")
+        .replace(Regex("(^|\\n)\\s*#{1,6}\\s*"), "$1").replace("**", "").replace("__", "")
+        .replace(Regex("\\n{3,}"), "\\n\\n").trim()
+
+    private class ApiException(message: String) : Exception(message)
 }

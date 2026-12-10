@@ -15,6 +15,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 private const val PREFS = "klar_local"
 private const val KEY_ALIAS = "klar_device_key"
+private const val GEMINI_DEFAULT = "gemini-3.5-flash"
 
 data class StoredMessage(val role: String, val text: String, val time: Long = System.currentTimeMillis())
 data class ChatSession(val id: String, val title: String, val messages: List<StoredMessage>, val updated: Long)
@@ -23,7 +24,7 @@ data class KlarSettings(
     val onboarded: Boolean = false,
     val name: String = "",
     val provider: Provider = Provider.GEMINI,
-    val model: String = "gemini-2.0-flash",
+    val model: String = GEMINI_DEFAULT,
     val notifications: Boolean = true,
     val tone: String = "Friendly, patient, encouraging",
     val level: String = "A1",
@@ -32,7 +33,7 @@ data class KlarSettings(
 )
 
 enum class Provider(val title: String, val defaultModel: String, val hint: String) {
-    GEMINI("Gemini", "gemini-2.0-flash", "Google AI Studio key"),
+    GEMINI("Gemini", GEMINI_DEFAULT, "Google AI Studio key"),
     GROQ("Groq", "llama-3.3-70b-versatile", "Groq API key"),
     OPENAI("OpenAI", "gpt-4o-mini", "OpenAI API key"),
     GROK("Grok", "grok-3-mini", "xAI API key"),
@@ -58,8 +59,7 @@ class LocalStore(context: Context) {
 
     fun completeOnboarding(name: String, provider: Provider, model: String, secret: String) {
         prefs.edit().putBoolean("onboarded", true).putString("name", name.trim().ifBlank { "Friend" })
-            .putString("provider", provider.name).putString("model", model.trim().ifBlank { provider.defaultModel })
-            .apply()
+            .putString("provider", provider.name).putString("model", model.trim().ifBlank { provider.defaultModel }).apply()
         saveSecret(secret)
         if (sessions().isEmpty()) createNewSession("First conversation")
     }
@@ -90,6 +90,16 @@ class LocalStore(context: Context) {
         return session
     }
 
+    fun deleteSession(id: String): ChatSession {
+        val remaining = sessions().filterNot { it.id == id }
+        val next = remaining.firstOrNull() ?: createNewSession()
+        if (remaining.isNotEmpty()) {
+            writeSessions(remaining)
+            selectSession(next.id)
+        }
+        return next
+    }
+
     fun addMessages(vararg new: StoredMessage) {
         val current = currentSession()
         val updated = current.copy(
@@ -109,13 +119,8 @@ class LocalStore(context: Context) {
     }
 
     fun exportJson(): String {
-        val root = JSONObject()
-            .put("format", "klar-chat-export")
-            .put("version", 1)
-            .put("name", settings().name)
-            .put("level", settings().level)
-            .put("tone", settings().tone)
-            .put("memory", JSONArray(memory()))
+        val root = JSONObject().put("format", "klar-chat-export").put("version", 1).put("name", settings().name)
+            .put("level", settings().level).put("tone", settings().tone).put("memory", JSONArray(memory()))
         val chats = JSONArray()
         sessions().forEach { session ->
             val messages = JSONArray()
