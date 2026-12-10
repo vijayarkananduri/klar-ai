@@ -79,7 +79,7 @@ class LocalStore(context: Context) {
 
     fun memory(): List<String> = prefs.getStringSet("memory", emptySet())?.toList()?.sorted() ?: emptyList()
     fun addMemory(text: String) {
-        val items = memory().toMutableSet(); items.add(text.trim().take(280)); prefs.edit().putStringSet("memory", items.takeLast(100).toSet()).apply()
+        val items = memory().toMutableSet(); items.add(text.trim().take(280)); prefs.edit().putStringSet("memory", items.toList().takeLast(100).toSet()).apply()
     }
 
     fun clearAll() { prefs.edit().clear().apply() }
