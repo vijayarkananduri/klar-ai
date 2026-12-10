@@ -55,7 +55,7 @@ jobs:
           prerelease: true
           fail_on_unmatched_files: true
           body: |
-            This testing preview brings a shared Material 3 visual language to KLAR's onboarding, Home, Chat, Learn, Settings, and navigation while keeping the warm KLAR palette, logo, animation, and existing learning flows. The website uses the same display and body typefaces, a real in-app German phrase sample, and matching inline styles across all pages. Provider setup, local key storage, chat history, practice prompts, and privacy disclosures remain in place.
+            This follow-up preview gives KLAR a floating Material 3 bottom navigation bar, more breathing room on Home, and a faint, fixed grain texture across the app. The warm palette, logo, animation, onboarding, provider setup, chat history, learning prompts, settings, and local key storage are preserved.
 
             The APK is signed with the GitHub Actions debug certificate. It is not a production- or Play Store-signed release. A debug APK signed with a different certificate may not update an older installation; export chats before replacing an existing build. Uninstalling an older app removes its local chats, notes, and saved provider key.
 

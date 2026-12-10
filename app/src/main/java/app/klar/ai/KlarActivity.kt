@@ -100,6 +100,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -127,6 +130,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -151,10 +155,33 @@ private val Body = FontFamily(Font(R.font.inter))
 private const val KLAR_SITE_URL = "https://vijayarkananduri.github.io/klar-ai/"
 private const val KLAR_GUIDE_URL = "https://vijayarkananduri.github.io/klar-ai/guide.html"
 
+private data class GrainSpeck(val x: Float, val y: Float, val light: Boolean, val intensity: Float)
+
+@Composable
+private fun GrainOverlay(content: @Composable () -> Unit) {
+    val specks = remember {
+        val random = Random(0x4b4c4152)
+        List(980) { GrainSpeck(random.nextFloat(), random.nextFloat(), random.nextBoolean(), random.nextFloat()) }
+    }
+    Box(
+        Modifier.fillMaxSize().drawWithContent {
+            drawContent()
+            val radius = 0.48.dp.toPx()
+            specks.forEach { speck ->
+                val alpha = 0.018f + speck.intensity * 0.025f
+                val color = if (speck.light) Color.White.copy(alpha = alpha) else Color.Black.copy(alpha = alpha)
+                drawCircle(color, radius, Offset(speck.x * size.width, speck.y * size.height))
+            }
+        }
+    ) {
+        content()
+    }
+}
+
 class KlarActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { KlarTheme { KlarApp() } }
+        setContent { KlarTheme { GrainOverlay { KlarApp() } } }
     }
 }
 
@@ -316,7 +343,17 @@ private fun KlarApp() {
             containerColor = Night,
             bottomBar = {
                 if (selectedTab != 3 && !keyboardVisible) {
-                    FloatingNav(selectedTab, settings.larpMode) { selectedTab = it }
+                    val shape = MaterialTheme.shapes.extraLarge
+                    FloatingNav(
+                        selectedTab,
+                        settings.larpMode,
+                        onSelect = { selectedTab = it },
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 8.dp)
+                            .shadow(14.dp, shape, clip = false)
+                            .clip(shape)
+                            .border(1.dp, Outline.copy(alpha = 0.42f), shape)
+                    )
                 }
             }
         ) { innerPadding ->
@@ -594,9 +631,9 @@ private fun Home(
     val storyPrompt = "Tell me a short, warm ${settings.level} German story set in a café. Keep the German simple, explain a few useful words in English, and ask one gentle question at the end."
     val conversationPrompt = "Have a relaxed ${settings.level} German conversation with me about my day. Ask one question at a time and correct only the most useful mistake."
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp)) {
         BrandHeader(settings.larpMode, onOpenSettings)
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
         Text(greeting(name), style = MaterialTheme.typography.headlineMedium, color = Ink)
         Text(
             if (settings.larpMode) "One small quest for today." else "A small, useful German step for today.",
@@ -607,7 +644,7 @@ private fun Home(
 
         Card(
             onClick = onContinue,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = Wine),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -635,7 +672,7 @@ private fun Home(
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             HomeStatCard("NOTES", settings.memoryCount.toString(), Sage, Modifier.weight(1f))
             HomeStatCard("CHATS", sessions.size.toString(), Honey, Modifier.weight(1f))
             HomeStatCard("MESSAGES", allMessages.size.toString(), AmberBright, Modifier.weight(1f))
@@ -645,7 +682,7 @@ private fun Home(
             if (settings.larpMode) "NEXT FOR YOUR QUEST" else "NEXT FOR YOU",
             style = MaterialTheme.typography.labelSmall,
             color = Sage,
-            modifier = Modifier.padding(top = 24.dp, bottom = 2.dp)
+            modifier = Modifier.padding(top = 26.dp, bottom = 2.dp)
         )
         HomePracticeCard(
             title = if (settings.larpMode) "A little tavern story" else "A little story",
@@ -673,7 +710,7 @@ private fun Home(
 
 @Composable
 private fun HomeStatCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
-    Column(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainer).padding(14.dp)) {
+    Column(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainer).padding(15.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = Quiet, maxLines = 1, overflow = TextOverflow.Clip)
         Text(value, style = MaterialTheme.typography.titleLarge, color = accent, modifier = Modifier.padding(top = 5.dp))
     }
@@ -683,11 +720,11 @@ private fun HomeStatCard(label: String, value: String, accent: Color, modifier: 
 private fun HomePracticeCard(title: String, description: String, action: String, accent: Color, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
                 Text(description, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 3.dp))
@@ -1139,11 +1176,12 @@ private fun Learn(larpMode: Boolean, messages: List<StoredMessage>, onOpenSettin
 }
 
 @Composable
-private fun FloatingNav(selected: Int, larpMode: Boolean, onSelect: (Int) -> Unit) {
+private fun FloatingNav(selected: Int, larpMode: Boolean, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val labels = if (larpMode) listOf("Camp", "Tavern", "Questbook") else listOf("Home", "Chat", "Learn")
     val icons = listOf(R.drawable.ic_base, R.drawable.ic_chat, R.drawable.ic_learn)
     NavigationBar(
-        containerColor = Surface0,
+        modifier = modifier,
+        containerColor = Surface1.copy(alpha = 0.98f),
         contentColor = Ink,
         tonalElevation = 0.dp
     ) {
