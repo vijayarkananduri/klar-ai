@@ -135,7 +135,7 @@ class LocalStore(context: Context) {
         val importedMemory = root.optJSONArray("memory") ?: JSONArray()
         val memorySet = memory().toMutableSet()
         for (index in 0 until importedMemory.length()) memorySet.add(importedMemory.optString(index))
-        prefs.edit().putStringSet("memory", memorySet.takeLast(100).toSet()).putInt("words_learned", memorySet.size).apply()
+        prefs.edit().putStringSet("memory", memorySet.toList().takeLast(100).toSet()).putInt("words_learned", memorySet.size).apply()
         merged.size
     }
 
