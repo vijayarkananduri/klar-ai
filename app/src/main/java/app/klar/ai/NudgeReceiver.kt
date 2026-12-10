@@ -60,9 +60,9 @@ object NotificationNudges {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, NUDGE_CHANNEL)
-            .setSmallIcon(R.drawable.ic_klar_soul)
+            .setSmallIcon(R.drawable.klar_logo)
             .setContentTitle(if (larpMode) "A small quest awaits" else "A small German moment")
-            .setContentText(if (larpMode) "Visit your Base for one easy step." else "Open KLAR for one easy German step.")
+            .setContentText(if (larpMode) "Visit your Camp for one easy step." else "Open KLAR for one easy German step.")
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

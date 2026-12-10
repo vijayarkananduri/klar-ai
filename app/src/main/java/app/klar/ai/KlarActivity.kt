@@ -106,6 +106,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -126,23 +127,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Night = Color(0xFF141214)
-private val Surface0 = Color(0xFF1B181A)
-private val Surface1 = Color(0xFF241F22)
-private val Surface2 = Color(0xFF30272C)
+private val Night = Color(0xFF100F11)
+private val Surface0 = Color(0xFF171517)
+private val Surface1 = Color(0xFF201D1F)
+private val Surface2 = Color(0xFF292426)
 private val Amber = Color(0xFFD79A55)
 private val AmberBright = Color(0xFFF0BD78)
 private val Wine = Color(0xFF4D2935)
 private val Honey = Color(0xFFD5BC81)
 private val Sage = Color(0xFF9BAE83)
-private val Ink = Color(0xFFF5F0EA)
-private val Soft = Color(0xFFD0C6BE)
-private val Quiet = Color(0xFFA79A91)
-private val Danger = Color(0xFFFFB4AB)
-private val Display = FontFamily.SansSerif
-private val Body = FontFamily.SansSerif
+private val Ink = Color(0xFFF3EEE8)
+private val Soft = Color(0xFFC3B9B1)
+private val Quiet = Color(0xFFA79C94)
+private val Danger = Color(0xFFE3A08E)
+private val Display = FontFamily(Font(R.font.space_grotesk))
+private val Body = FontFamily(Font(R.font.inter))
 private const val KLAR_SITE_URL = "https://vijayarkananduri.github.io/klar-ai/"
-private const val KLAR_GUIDE_URL = "https://vijayarkananduri.github.io/klar-ai/metabasis-guide.html"
+private const val KLAR_GUIDE_URL = "https://vijayarkananduri.github.io/klar-ai/guide.html"
 
 class KlarActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -237,13 +238,13 @@ private fun KlarApp() {
     }
 
     if (showTour) {
-        Tour { showTour = false }
+        Tour(settings.larpMode) { showTour = false }
         return
     }
 
     BackHandler(enabled = selectedTab == 3) { selectedTab = settingsReturnTab }
     val sessions = remember(revision) { store.sessions() }
-    val labels = if (settings.larpMode) listOf("Base", "Tavern", "Questbook") else listOf("Home", "Chat", "Learn")
+    val labels = if (settings.larpMode) listOf("Camp", "Tavern", "Questbook") else listOf("Home", "Chat", "Learn")
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -516,13 +517,18 @@ private fun OnboardingFeature(icon: Int, title: String, detail: String) {
 }
 
 @Composable
-private fun Tour(onDone: () -> Unit) {
+private fun Tour(larpMode: Boolean, onDone: () -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
-    val titles = listOf("Home is for one good next step", "Your chats have a home", "Learn turns into conversation", "You stay in control")
-    val bodies = listOf(
+    val titles = if (larpMode) listOf("Camp is for one good next step", "Your tales have a home", "Quests become conversation", "Your field kit keeps you in control") else listOf("Home is for one good next step", "Your chats have a home", "Learn turns into conversation", "You stay in control")
+    val bodies = if (larpMode) listOf(
+        "Keep a gentle eye on your German rhythm and choose a small quest when you want one.",
+        "Open the menu for your questbook, use plus for a new scene, or rename and delete a tale from its three-dot menu.",
+        "Every quest opens a real chat. German stays clear, and you can change the prompt before sending.",
+        "The field kit holds your provider, teaching style, LARP mode, reminders, and private chat backup."
+    ) else listOf(
         "Keep a gentle eye on your German rhythm and pick up a useful prompt when you want one.",
-        "Tap the menu in Chat to open history. Start a fresh conversation with plus, or rename and remove old ones from the three-dot menu.",
-        "Stories, everyday conversations, explanations, and recall prompts open in Chat so you can make them your own.",
+        "Open the menu for history, use plus for a new chat, or rename and delete a conversation from its three-dot menu.",
+        "Every practice idea opens a real chat. Change the prompt before you send it.",
         "Settings holds your provider, teaching style, LARP mode, reminder time, and private chat backup."
     )
     Column(
@@ -553,12 +559,12 @@ private fun Home(
     val sessions = store.sessions()
     val current = store.currentSession()
     val allMessages = sessions.flatMap { it.messages }
-    val noteCount = store.memory().size
     val greeting = greeting(settings.name)
+    val hasConversation = current.messages.isNotEmpty()
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)) {
         BrandHeader(settings.larpMode, onOpenSettings)
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(30.dp))
         Text(greeting, style = MaterialTheme.typography.headlineLarge, color = Ink)
         Text(
             if (settings.larpMode) "Ready for one small quest?" else "Let's make one useful German moment.",
@@ -575,37 +581,83 @@ private fun Home(
             colors = CardDefaults.cardColors(containerColor = Surface1),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(Modifier.padding(22.dp)) {
+            Column(Modifier.padding(horizontal = 22.dp, vertical = 21.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(Wine), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_chat), contentDescription = null, tint = AmberBright, modifier = Modifier.size(23.dp))
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(Wine), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_chat), contentDescription = null, tint = AmberBright, modifier = Modifier.size(24.dp))
                     }
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(if (settings.larpMode) "Back to the tavern" else "Pick up your conversation", style = MaterialTheme.typography.titleMedium, color = Ink)
-                        Text(current.title, style = MaterialTheme.typography.bodyMedium, color = Soft, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                    Column(Modifier.weight(1f).padding(start = 15.dp, end = 8.dp)) {
+                        Text(
+                            when {
+                                settings.larpMode && hasConversation -> "Return to the tavern"
+                                settings.larpMode -> "Open the tavern door"
+                                hasConversation -> "Pick up your conversation"
+                                else -> "Start with one small line"
+                            },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Ink
+                        )
+                        Text(
+                            if (hasConversation) current.title else "No catch-up needed. Begin wherever you are.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Soft,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
-                    Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = "Continue", tint = AmberBright, modifier = Modifier.size(24.dp))
+                    Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = "Open chat", tint = AmberBright, modifier = Modifier.size(24.dp))
                 }
-                Spacer(Modifier.height(15.dp))
-                Text("${settings.level} German · ${current.messages.size} messages here · $noteCount saved notes", style = MaterialTheme.typography.bodyMedium, color = Quiet)
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    if (settings.larpMode) "A QUIET PLACE TO PRACTISE" else "YOUR NEXT GERMAN MOMENT",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AmberBright,
+                    letterSpacing = 1.1.sp
+                )
             }
         }
 
-        Text("A few doors to open", style = MaterialTheme.typography.titleLarge, color = Ink, modifier = Modifier.padding(top = 30.dp, bottom = 4.dp))
-        Text("Choose what sounds fun. You can change the prompt before sending.", style = MaterialTheme.typography.bodyMedium, color = Soft)
-        PracticeCard(R.drawable.ic_spark, "Café courage", "Order something small and sound like yourself.", AmberBright) {
-            onPractice("Start a short A1 German café scene. Let me order a drink, use natural simple phrases, and ask one question at a time. Correct gently.")
+        Text(
+            if (settings.larpMode) "A couple of easy quests" else "A couple of easy starts",
+            style = MaterialTheme.typography.titleLarge,
+            color = Ink,
+            modifier = Modifier.padding(top = 30.dp, bottom = 4.dp)
+        )
+        Text(
+            if (settings.larpMode) "Pick one. The German stays clear and useful." else "Choose what sounds fun. You can change the prompt before sending.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Soft
+        )
+        PracticeCard(
+            R.drawable.ic_spark,
+            if (settings.larpMode) "A café quest" else "Café courage",
+            if (settings.larpMode) "Order something small. Keep it simple." else "Order something small and sound like yourself.",
+            AmberBright
+        ) {
+            onPractice(if (settings.larpMode)
+                "Start a playful but low-pressure A1 German café scene. Let me order a drink, keep German clear, and ask one question at a time. Correct gently."
+            else
+                "Start a short A1 German café scene. Let me order a drink, use natural simple phrases, and ask one question at a time. Correct gently.")
         }
-        PracticeCard(R.drawable.ic_chat, "How was your day?", "A little conversation, no classroom voice.", Honey) {
-            onPractice("Have a relaxed A1 German conversation with me about my day. Ask one question at a time and correct only the most useful mistake.")
+        PracticeCard(
+            R.drawable.ic_chat,
+            if (settings.larpMode) "A day in the guild" else "How was your day?",
+            if (settings.larpMode) "A little role-play, with natural German." else "A little conversation, no classroom voice.",
+            Honey
+        ) {
+            onPractice(if (settings.larpMode)
+                "Have a relaxed, lightly role-played A1 German conversation about my day as an adventurer. Keep the German natural, ask one question at a time, and correct only the most useful mistake."
+            else
+                "Have a relaxed A1 German conversation with me about my day. Ask one question at a time and correct only the most useful mistake.")
         }
 
-        ActivityRhythm(allMessages, Modifier.padding(top = 26.dp, bottom = 24.dp))
+        ActivityRhythm(allMessages, Modifier.padding(top = 30.dp, bottom = 28.dp), settings.larpMode)
     }
 }
 
 @Composable
-private fun ActivityRhythm(messages: List<StoredMessage>, modifier: Modifier = Modifier) {
+private fun ActivityRhythm(messages: List<StoredMessage>, modifier: Modifier = Modifier, larpMode: Boolean = false) {
     val today = remember { LocalDate.now() }
     val counts = remember(messages) {
         messages.groupingBy { message ->
@@ -622,13 +674,13 @@ private fun ActivityRhythm(messages: List<StoredMessage>, modifier: Modifier = M
         colors = CardDefaults.cardColors(containerColor = Surface0)
     ) {
         Column(Modifier.padding(20.dp)) {
-            Text("Your little rhythm", style = MaterialTheme.typography.titleMedium, color = Ink)
-            Text("Four weeks of showing up. No streaks to lose.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 3.dp))
+            Text(if (larpMode) "Your quest rhythm" else "Your little rhythm", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(if (larpMode) "Four weeks of practice. No streaks to lose." else "Four weeks of showing up. No streaks to lose.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 3.dp))
             val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
-            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     weekdays.forEach { day ->
-                        Text(day, style = MaterialTheme.typography.labelMedium, color = Quiet, textAlign = TextAlign.Center, modifier = Modifier.width(18.dp))
+                        Text(day, style = MaterialTheme.typography.labelMedium, color = Quiet, textAlign = TextAlign.Center, modifier = Modifier.width(22.dp))
                     }
                 }
                 dates.chunked(7).forEach { week ->
@@ -644,9 +696,9 @@ private fun ActivityRhythm(messages: List<StoredMessage>, modifier: Modifier = M
                                 else -> AmberBright
                             }
                             Box(
-                                Modifier.size(18.dp).clip(RoundedCornerShape(6.dp)).background(shade)
+                                Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(shade)
                                     .semantics {
-                                        contentDescription = if (future) "Future day" else "${date.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))}: $count messages"
+                                        contentDescription = if (future) "Future day" else "${date.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))}: $count ${if (larpMode) "quest messages" else "messages"}"
                                     }
                             )
                         }
@@ -662,7 +714,7 @@ private fun ActivityRhythm(messages: List<StoredMessage>, modifier: Modifier = M
             }
             val activeDays = dates.count { !it.isAfter(today) && (counts[it] ?: 0) > 0 }
             Text(
-                if (activeDays == 0) "Your first little square is waiting." else "$activeDays days with a little German in the last four weeks.",
+                if (activeDays == 0) { if (larpMode) "Your first little quest is waiting." else "Your first little square is waiting." } else if (larpMode) "$activeDays days with a little German on your questbook." else "$activeDays days with a little German in the last four weeks.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Quiet,
                 modifier = Modifier.padding(top = 14.dp)
@@ -766,20 +818,20 @@ private fun Chat(
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onOpenHistory, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open chat history" }) {
+            IconButton(onClick = onOpenHistory, modifier = Modifier.size(48.dp).semantics { contentDescription = if (settings.larpMode) "Open questbook" else "Open chat history" }) {
                 Icon(painterResource(R.drawable.ic_menu), contentDescription = null, tint = Ink)
             }
             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                 Text(session.title, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (settings.larpMode) "A quiet table for German" else "German, at your pace", style = MaterialTheme.typography.bodyMedium, color = Quiet, maxLines = 1)
+                Text(if (settings.larpMode) "A quiet tavern for German" else "German, at your pace", style = MaterialTheme.typography.bodyMedium, color = Quiet, maxLines = 1)
             }
-            IconButton(onClick = onNewChat, modifier = Modifier.size(48.dp).semantics { contentDescription = "Start a new chat" }) {
+            IconButton(onClick = onNewChat, modifier = Modifier.size(48.dp).semantics { contentDescription = if (settings.larpMode) "Start a new scene" else "Start a new chat" }) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = AmberBright)
             }
-            IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open settings" }) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = if (settings.larpMode) "Open the field kit" else "Open settings" }) {
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
             }
         }
@@ -787,9 +839,9 @@ private fun Chat(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
             contentPadding = PaddingValues(top = 16.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (session.messages.isEmpty()) {
                 item(key = "empty-chat") { EmptyChat(settings.name, settings.larpMode) { draft = it } }
@@ -831,14 +883,14 @@ private fun EmptyChat(name: String, larpMode: Boolean, onSuggestion: (String) ->
         }
         Text("Hi ${name.ifBlank { "there" }}.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
         Text(
-            if (larpMode) "Pick a small quest. We'll keep the German clear." else "What would you like to say in German today?",
+            if (larpMode) "Choose a small quest. We will keep every German line clear." else "What would you like to say in German today?",
             style = MaterialTheme.typography.bodyLarge,
             color = Soft,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp, bottom = 18.dp)
         )
-        AssistChip(onClick = { onSuggestion("Help me order a coffee in German. Keep it A1 and ask one thing at a time.") }, label = { Text("Order a coffee") }, leadingIcon = { Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp)) })
-        AssistChip(onClick = { onSuggestion("Start a relaxed A1 German conversation about my day. Ask one question at a time.") }, label = { Text("Talk about my day") }, leadingIcon = { Icon(painterResource(R.drawable.ic_chat), contentDescription = null, modifier = Modifier.size(18.dp)) })
+        AssistChip(onClick = { onSuggestion(if (larpMode) "Start a friendly A1 German café quest. Help me order one drink with simple phrases." else "Help me order a coffee in German. Keep it A1 and ask one thing at a time.") }, label = { Text(if (larpMode) "Café quest" else "Order a coffee") }, leadingIcon = { Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp)) })
+        AssistChip(onClick = { onSuggestion(if (larpMode) "Start a lightly role-played A1 German conversation about my day. Ask one question at a time." else "Start a relaxed A1 German conversation about my day. Ask one question at a time.") }, label = { Text(if (larpMode) "Tell a tale" else "Talk about my day") }, leadingIcon = { Icon(painterResource(R.drawable.ic_chat), contentDescription = null, modifier = Modifier.size(18.dp)) })
     }
 }
 
@@ -853,7 +905,7 @@ private fun ChatComposer(value: String, onValueChange: (String) -> Unit, enabled
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,
-            placeholder = { Text(if (larpMode) "Say it your way…" else "Write in English or Deutsch…", color = Quiet) },
+            placeholder = { Text(if (larpMode) "Write your next line…" else "Write in English or Deutsch…", color = Quiet) },
             modifier = Modifier.weight(1f).defaultMinSize(minHeight = 54.dp).heightIn(max = 140.dp),
             shape = RoundedCornerShape(24.dp),
             maxLines = 5,
@@ -873,7 +925,7 @@ private fun ChatComposer(value: String, onValueChange: (String) -> Unit, enabled
         IconButton(
             onClick = onSend,
             enabled = enabled && value.isNotBlank(),
-            modifier = Modifier.padding(start = 3.dp, bottom = 3.dp).size(48.dp).clip(CircleShape).background(if (enabled && value.isNotBlank()) AmberBright else Surface2).semantics { contentDescription = "Send message" }
+            modifier = Modifier.padding(start = 3.dp, bottom = 3.dp).size(48.dp).clip(CircleShape).background(if (enabled && value.isNotBlank()) AmberBright else Surface2).semantics { contentDescription = if (larpMode) "Send line" else "Send message" }
         ) {
             Icon(painterResource(R.drawable.ic_send), contentDescription = null, tint = if (enabled && value.isNotBlank()) Night else Quiet)
         }
@@ -914,7 +966,7 @@ private fun ChatHistoryDrawer(
             Image(painterResource(R.drawable.klar_logo), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(38.dp))
             Column(Modifier.padding(start = 10.dp)) {
                 Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
-                Text(if (larpMode) "The logbook" else "Your conversations", style = MaterialTheme.typography.bodyMedium, color = Soft)
+                Text(if (larpMode) "Your questbook" else "Your conversations", style = MaterialTheme.typography.bodyMedium, color = Soft)
             }
         }
         FilledTonalButton(
@@ -929,12 +981,13 @@ private fun ChatHistoryDrawer(
         Text(if (larpMode) "RECENT TALES" else "RECENT CHATS", style = MaterialTheme.typography.labelLarge, color = Quiet, modifier = Modifier.padding(top = 26.dp, bottom = 10.dp))
         HorizontalDivider(color = Surface2)
         if (sessions.isEmpty()) {
-            Text("Your first conversation will appear here.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(vertical = 22.dp))
+            Text(if (larpMode) "Your first story will appear here." else "Your first conversation will appear here.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(vertical = 22.dp))
         } else {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(sessions, key = { it.id }) { item ->
                     ConversationRow(
                         session = item,
+                        larpMode = larpMode,
                         selected = item.id == selectedId,
                         onSelect = { onSelect(item) },
                         onRename = { renameTarget = item; renameText = item.title },
@@ -944,7 +997,7 @@ private fun ChatHistoryDrawer(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("Saved on this phone. No KLAR account needed.", style = MaterialTheme.typography.bodyMedium, color = Quiet)
+        Text(if (larpMode) "Your tales stay on this phone. No KLAR account needed." else "Saved on this phone. No KLAR account needed.", style = MaterialTheme.typography.bodyMedium, color = Quiet)
     }
 
     renameTarget?.let { item ->
@@ -980,7 +1033,7 @@ private fun ChatHistoryDrawer(
 }
 
 @Composable
-private fun ConversationRow(session: ChatSession, selected: Boolean, onSelect: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+private fun ConversationRow(session: ChatSession, larpMode: Boolean, selected: Boolean, onSelect: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
     var menuOpen by rememberSaveable(session.id) { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (selected) Surface2 else Color.Transparent).clickable(onClick = onSelect).padding(start = 14.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
@@ -988,7 +1041,7 @@ private fun ConversationRow(session: ChatSession, selected: Boolean, onSelect: (
     ) {
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             Text(session.title, style = MaterialTheme.typography.bodyLarge, color = if (selected) AmberBright else Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${session.messages.size} messages", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 2.dp))
+            Text(if (larpMode) "${session.messages.size} lines" else "${session.messages.size} messages", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 2.dp))
         }
         Box {
             IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = "More actions for ${session.title}" }) {
@@ -1016,23 +1069,24 @@ private fun Learn(larpMode: Boolean, onOpenSettings: () -> Unit, onPractice: (St
         ScreenHeader(
             title = if (larpMode) "Questbook" else "Learn",
             subtitle = if (larpMode) "Pick a path. We'll keep the German clear." else "A few ways to practise, all at your pace.",
-            onSettings = onOpenSettings
+            onSettings = onOpenSettings,
+            larpMode = larpMode
         )
-        Text("Choose your kind of moment", style = MaterialTheme.typography.headlineMedium, color = Ink, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
-        Text("Every card opens a chat you can shape yourself.", style = MaterialTheme.typography.bodyLarge, color = Soft)
-        PracticeCard(R.drawable.ic_spark, if (larpMode) "A story quest" else "Follow a story", "Make a small scene memorable enough to keep.", AmberBright) {
-            onPractice("Start a short A1 German story about ordering food. Use clear simple sentences and let me choose the next action.")
+        Text(if (larpMode) "Choose your next quest" else "Choose your kind of moment", style = MaterialTheme.typography.headlineMedium, color = Ink, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
+        Text(if (larpMode) "Each card opens a scene you can shape yourself." else "Every card opens a chat you can shape yourself.", style = MaterialTheme.typography.bodyLarge, color = Soft)
+        PracticeCard(R.drawable.ic_spark, if (larpMode) "A story quest" else "Follow a story", if (larpMode) "Choose what happens next, in clear German." else "Make a small scene memorable enough to keep.", AmberBright) {
+            onPractice(if (larpMode) "Start a playful A1 German role-play about ordering food at a market. Use clear simple sentences and let me choose the next action." else "Start a short A1 German story about ordering food. Use clear simple sentences and let me choose the next action.")
         }
-        PracticeCard(R.drawable.ic_chat, if (larpMode) "Tavern talk" else "Everyday conversation", "Natural phrases, gentle corrections, no role-play required.", Honey) {
-            onPractice("Have a relaxed A1 German conversation with me about my morning. Ask one question at a time and correct gently.")
+        PracticeCard(R.drawable.ic_chat, if (larpMode) "Tavern talk" else "Everyday conversation", if (larpMode) "A friendly scene with natural phrases and gentle corrections." else "Natural phrases, gentle corrections, no role-play required.", Honey) {
+            onPractice(if (larpMode) "Have a relaxed, lightly role-played A1 German conversation with me in a tavern about my morning. Ask one question at a time and correct gently." else "Have a relaxed A1 German conversation with me about my morning. Ask one question at a time and correct gently.")
         }
-        PracticeCard(R.drawable.ic_learn, "Untangle a phrase", "Understand one useful pattern with examples from real life.", Sage) {
+        PracticeCard(R.drawable.ic_learn, if (larpMode) "Decode a phrase" else "Untangle a phrase", "Understand one useful pattern with examples from real life.", Honey) {
             onPractice("Explain one useful German sentence pattern in plain English, then show three natural A1 examples.")
         }
-        PracticeCard(R.drawable.ic_spark, "Bring words back", "A friendly recall round, one useful word at a time.", AmberBright) {
-            onPractice("Give me a five-word everyday A1 German recall practice. Ask one word at a time and explain mistakes briefly.")
+        PracticeCard(R.drawable.ic_spark, if (larpMode) "Guild word round" else "Bring words back", if (larpMode) "Call five useful words back, one at a time." else "A friendly recall round, one useful word at a time.", AmberBright) {
+            onPractice(if (larpMode) "Give me a five-word A1 German recall quest with everyday words. Ask one word at a time and explain mistakes briefly." else "Give me a five-word everyday A1 German recall practice. Ask one word at a time and explain mistakes briefly.")
         }
-        Text("No points for speed. A small useful phrase counts.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 22.dp, bottom = 18.dp))
+        Text(if (larpMode) "No points for speed. One useful phrase is a win." else "No points for speed. A small useful phrase counts.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 22.dp, bottom = 18.dp))
     }
 }
 
@@ -1063,7 +1117,7 @@ private fun SettingsScreen(
         if (granted) NotificationNudges.schedule(context, settings.nudgeHour, settings.nudgeMinute)
         else NotificationNudges.cancel(context)
         onRefresh()
-        Toast.makeText(context, if (granted) "Daily nudge is on" else "Notifications are still off", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, if (granted) if (settings.larpMode) "Daily quest is on" else "Daily nudge is on" else "Notifications are still off", Toast.LENGTH_SHORT).show()
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) writeExport(context, uri, store.exportJson())
@@ -1082,17 +1136,17 @@ private fun SettingsScreen(
                 Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = null, tint = Ink)
             }
             Column(Modifier.weight(1f).padding(start = 6.dp)) {
-                Text("Settings", style = MaterialTheme.typography.headlineMedium, color = Ink)
-                Text("Shape the way KLAR feels and sounds.", style = MaterialTheme.typography.bodyMedium, color = Soft)
+                Text(if (settings.larpMode) "Field kit" else "Settings", style = MaterialTheme.typography.headlineMedium, color = Ink)
+                Text(if (settings.larpMode) "Shape the way your practice feels and sounds." else "Shape the way KLAR feels and sounds.", style = MaterialTheme.typography.bodyMedium, color = Soft)
             }
         }
         Spacer(Modifier.height(14.dp))
 
-        SettingsCard("A little role-play", "The names change. German stays clear.") {
+        SettingsCard(if (settings.larpMode) "Choose your world" else "A little role-play", if (settings.larpMode) "A playful vocabulary across KLAR. German stays clear." else "The names change. German stays clear.") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(if (settings.larpMode) "LARP mode is on" else "LARP mode", style = MaterialTheme.typography.titleMedium, color = Ink)
-                    Text(if (settings.larpMode) "Base · Tavern · Questbook" else "Turn on a playful vocabulary for your practice space.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
+                    Text(if (settings.larpMode) "Camp · Tavern · Questbook. Your conversations stay clear and useful." else "Turn on a playful vocabulary across your practice space.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
                 }
                 Switch(
                     checked = settings.larpMode,
@@ -1101,11 +1155,11 @@ private fun SettingsScreen(
             }
         }
 
-        SettingsCard("Daily nudge", "A gentle reminder, at a time you choose.") {
+        SettingsCard(if (settings.larpMode) "Daily quest" else "Daily nudge", if (settings.larpMode) "A small reminder, at a time you choose." else "A gentle reminder, at a time you choose.") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(if (settings.larpMode) "A little quest each day" else "Daily German nudge", style = MaterialTheme.typography.titleMedium, color = Ink)
-                    Text("It is scheduled on this phone. You can turn it off any time.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
+                    Text(if (settings.larpMode) "Daily quest reminder" else "Daily German nudge", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(if (settings.larpMode) "It is scheduled on this phone. You can end the quest any time." else "It is scheduled on this phone. You can turn it off any time.", style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
                 }
                 Switch(
                     checked = settings.notifications,
@@ -1114,24 +1168,24 @@ private fun SettingsScreen(
                             store.updateNotifications(false)
                             NotificationNudges.cancel(context)
                             onRefresh()
-                            Toast.makeText(context, "Daily nudge is off", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (settings.larpMode) "Daily quest is off" else "Daily nudge is off", Toast.LENGTH_SHORT).show()
                         } else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
                             store.updateNotifications(true)
                             NotificationNudges.schedule(context, settings.nudgeHour, settings.nudgeMinute)
                             onRefresh()
-                            Toast.makeText(context, "Daily nudge is on", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (settings.larpMode) "Daily quest is on" else "Daily nudge is on", Toast.LENGTH_SHORT).show()
                         }
                     }
                 )
             }
-            AppField(nudgeTime, { nudgeTime = it.take(5) }, "Reminder time (24-hour)", "20:30")
-            PrimaryButton("Save reminder time", enabled = parsedTime != null) {
+            AppField(nudgeTime, { nudgeTime = it.take(5) }, if (settings.larpMode) "Quest time (24-hour)" else "Reminder time (24-hour)", "20:30")
+            PrimaryButton(if (settings.larpMode) "Save daily quest time" else "Save reminder time", enabled = parsedTime != null) {
                 parsedTime?.let { (hour, minute) ->
                     store.updateNudgeTime(hour, minute)
                     if (settings.notifications) NotificationNudges.schedule(context, hour, minute)
-                    Toast.makeText(context, "Reminder time saved", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, if (settings.larpMode) "Daily quest time saved" else "Reminder time saved", Toast.LENGTH_SHORT).show()
                     onRefresh()
                 }
             }
@@ -1150,7 +1204,8 @@ private fun SettingsScreen(
             }
         }
 
-        SettingsCard("Teaching style", "Tell KLAR how you want explanations and corrections to feel.") {
+        val toneChanged = tone.trim() != settings.tone
+        SettingsCard(if (settings.larpMode) "How KLAR teaches" else "Teaching style", "Tell KLAR how you want explanations and corrections to feel.") {
             AppField(
                 value = tone,
                 onValueChange = { tone = it },
@@ -1158,11 +1213,17 @@ private fun SettingsScreen(
                 placeholder = "Warm, patient, concise. Correct one useful mistake at a time.",
                 multiline = true
             )
-            Text("This is added to future AI requests. It does not change older replies.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 8.dp))
-            PrimaryButton("Save teaching style", enabled = tone.isNotBlank()) {
+            Text(
+                if (toneChanged) "Unsaved changes · applies to messages you send after saving."
+                else "Saved for future messages · older replies stay as they are.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (toneChanged) AmberBright else Sage,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            PrimaryButton(if (toneChanged) "Save teaching style" else "Saved", enabled = toneChanged && tone.isNotBlank()) {
                 store.updateTone(tone)
                 onRefresh()
-                Toast.makeText(context, "Teaching style saved", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Teaching style saved for future messages", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -1194,20 +1255,20 @@ private fun BrandHeader(larpMode: Boolean, onSettings: () -> Unit) {
             Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
             Text(if (larpMode) "Your pocket-sized guild" else "German, made personal", style = MaterialTheme.typography.bodyMedium, color = Quiet)
         }
-        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open settings" }) {
+        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = if (larpMode) "Open the field kit" else "Open settings" }) {
             Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
         }
     }
 }
 
 @Composable
-private fun ScreenHeader(title: String, subtitle: String, onSettings: () -> Unit) {
+private fun ScreenHeader(title: String, subtitle: String, onSettings: () -> Unit, larpMode: Boolean = false) {
     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Ink)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Soft)
         }
-        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = "Open settings" }) {
+        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = if (larpMode) "Open the field kit" else "Open settings" }) {
             Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Soft)
         }
     }

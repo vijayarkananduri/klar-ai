@@ -51,13 +51,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: KLAR v1.1.0 testing preview
+          name: KLAR ${{ github.ref_name }} testing preview
           prerelease: true
           fail_on_unmatched_files: true
           body: |
-            This preview contains the redesigned KLAR Android app, built as an installable debug APK for testing.
+            This testing preview brings back KLAR’s warm, expressive design, adds the supplied background-free vector mark, improves chat and history spacing, and carries LARP language across the app. Teaching-style saves now show a lasting saved state, and Gemini defaults to the current Gemini 3.6 Flash model.
 
             The APK is signed with the GitHub Actions debug certificate. It is not a production- or Play Store-signed release. A debug APK signed with a different certificate may not update an older installation; export chats before replacing an existing build. Uninstalling an older app removes its local chats, notes, and saved provider key.
 
             Website: https://vijayarkananduri.github.io/klar-ai/
+            Download notes: https://vijayarkananduri.github.io/klar-ai/download.html
+            Field guide: https://vijayarkananduri.github.io/klar-ai/guide.html
           files: app/build/outputs/apk/debug/app-debug.apk

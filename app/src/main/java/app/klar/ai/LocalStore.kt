@@ -15,6 +15,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 private const val PREFS = "klar_local"
 private const val KEY_ALIAS = "klar_device_key"
+private const val DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
 
 data class StoredMessage(val role: String, val text: String, val time: Long = System.currentTimeMillis())
 data class ChatSession(val id: String, val title: String, val messages: List<StoredMessage>, val updated: Long)
@@ -23,7 +24,7 @@ data class KlarSettings(
     val onboarded: Boolean = false,
     val name: String = "",
     val provider: Provider = Provider.GEMINI,
-    val model: String = "gemini-2.0-flash",
+    val model: String = DEFAULT_GEMINI_MODEL,
     val notifications: Boolean = false,
     val larpMode: Boolean = false,
     val nudgeHour: Int = 20,
@@ -35,7 +36,7 @@ data class KlarSettings(
 )
 
 enum class Provider(val title: String, val defaultModel: String, val hint: String) {
-    GEMINI("Gemini", "gemini-2.0-flash", "Google AI Studio key"),
+    GEMINI("Gemini", DEFAULT_GEMINI_MODEL, "Google AI Studio key"),
     GROQ("Groq", "llama-3.3-70b-versatile", "Groq API key"),
     OPENAI("OpenAI", "gpt-4o-mini", "OpenAI API key"),
     GROK("Grok", "grok-3-mini", "xAI API key"),
@@ -47,20 +48,30 @@ class LocalStore(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val key: SecretKey by lazy { getOrCreateKey() }
 
-    fun settings(): KlarSettings = KlarSettings(
-        onboarded = prefs.getBoolean("onboarded", false),
-        name = prefs.getString("name", "") ?: "",
-        provider = runCatching { Provider.valueOf(prefs.getString("provider", Provider.GEMINI.name)!!) }.getOrDefault(Provider.GEMINI),
-        model = prefs.getString("model", Provider.GEMINI.defaultModel) ?: Provider.GEMINI.defaultModel,
-        notifications = prefs.getBoolean("notifications", false),
-        larpMode = prefs.getBoolean("larp_mode", false),
-        nudgeHour = prefs.getInt("nudge_hour", 20).coerceIn(0, 23),
-        nudgeMinute = prefs.getInt("nudge_minute", 0).coerceIn(0, 59),
-        tone = prefs.getString("tone", "Friendly, patient, encouraging") ?: "Friendly, patient, encouraging",
-        level = prefs.getString("level", "A1") ?: "A1",
-        wordsLearned = prefs.getInt("words_learned", 0),
-        memoryCount = memory().size
-    )
+    fun settings(): KlarSettings {
+        val provider = runCatching {
+            Provider.valueOf(prefs.getString("provider", Provider.GEMINI.name)!!)
+        }.getOrDefault(Provider.GEMINI)
+        val storedModel = prefs.getString("model", provider.defaultModel) ?: provider.defaultModel
+        val model = if (provider == Provider.GEMINI && storedModel == "gemini-2.0-flash") {
+            prefs.edit().putString("model", DEFAULT_GEMINI_MODEL).apply()
+            DEFAULT_GEMINI_MODEL
+        } else storedModel
+        return KlarSettings(
+            onboarded = prefs.getBoolean("onboarded", false),
+            name = prefs.getString("name", "") ?: "",
+            provider = provider,
+            model = model,
+            notifications = prefs.getBoolean("notifications", false),
+            larpMode = prefs.getBoolean("larp_mode", false),
+            nudgeHour = prefs.getInt("nudge_hour", 20).coerceIn(0, 23),
+            nudgeMinute = prefs.getInt("nudge_minute", 0).coerceIn(0, 59),
+            tone = prefs.getString("tone", "Friendly, patient, encouraging") ?: "Friendly, patient, encouraging",
+            level = prefs.getString("level", "A1") ?: "A1",
+            wordsLearned = prefs.getInt("words_learned", 0),
+            memoryCount = memory().size
+        )
+    }
 
     fun completeOnboarding(name: String, provider: Provider, model: String, secret: String) {
         prefs.edit().putBoolean("onboarded", true).putString("name", name.trim().ifBlank { "Friend" })

@@ -1,26 +1,15 @@
-# Contributing
+# Contributing to KLAR
 
-Metabasis welcomes contributions that preserve its offline-first, no-telemetry design. Please open an issue before substantial changes and include a concise description, screenshots for UI changes, and the Android version/device used for native behavior.
+KLAR is an Android companion for practising German through everyday conversation. Contributions should keep the app useful, clear, accessible, and private by default.
 
-## Submit a theme
+Before making a large change, open an issue with the problem you want to solve. For a smaller change, a pull request with a short explanation is welcome. Include screenshots for UI changes and the Android version and device used when reporting native behavior. Do not include API keys, private messages, or personal chat exports.
 
-1. Add a lowercase, hyphenated JSON file in `themes/` (for example `themes/ocean.json`).
-2. Include exactly five stage colors, five stage names, and near-white glass text colors. Use six-digit `#RRGGBB` hex values.
-3. Keep stage order meaningful from first stage to final stage; supply a unique stable `id` and a human-readable `name`.
-4. Validate the file as JSON and ensure every stage array contains exactly five entries. Do not include external URLs, scripts, or telemetry.
-5. Open a pull request with a brief palette rationale and a preview image if available.
+For Android work, use JDK 17 and Android SDK 35. Build a debug APK with:
 
-Schema example:
-
-```json
-{
-  "id": "amber",
-  "name": "Amber",
-  "stage_names": ["Marigold", "Citrus", "Ember", "Garnet", "Dusk"],
-  "stage_colors": ["#FFE0B2", "#FFC266", "#FFA133", "#E0661A", "#A63D0A"],
-  "text_color": "#F6F6F4",
-  "muted_text_color": "#A5A5A5"
-}
+```bash
+gradle --no-daemon assembleDebug
 ```
 
-Themes are data only: do not change progression math to add a palette. Base theme files must remain unmodified by cycle color modifiers.
+For website work, keep pages semantic, responsive, keyboard-accessible, and aligned with the KLAR palette and vector mark. Check internal links and confirm the field guide and download instructions match the app’s current behavior.
+
+KLAR does not provide an AI backend. Do not add code that sends keys, chats, analytics, or usage data to an unapproved service. Keep provider requests explicit and explain any new data flow in the pull request.
