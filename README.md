@@ -18,13 +18,13 @@ Your key, chats, learning notes, preferences, and reminder times are stored in a
 
 ## Try the Android preview
 
-Download the latest preview from [GitHub Releases](https://github.com/vijayarkananduri/klar-ai/releases/latest). The release contains a debug testing build, not a Play Store or production-signed release. Android may refuse to update an existing installation if its signing certificate differs. Export chats before replacing a build. Uninstalling removes local chats, notes, and the saved provider key.
+Download the latest preview from [GitHub Releases](https://github.com/vijayarkananduri/klar-ai/releases). The release contains a debug testing build, not a Play Store or production-signed release. Android may refuse to update an existing installation if its signing certificate differs. Export chats before replacing a build. Uninstalling removes local chats, notes, and the saved provider key.
 
 For installation steps and setup help, read the [KLAR field guide](guide.html) or visit the [download page](download.html). You can also find temporary build artifacts on the public [Actions page](https://github.com/vijayarkananduri/klar-ai/actions).
 
 ## Website
 
-The [KLAR website](https://vijayarkananduri.github.io/klar-ai/) is published with GitHub Pages from the `main` branch. Its source pages are `index.html`, `guide.html`, and `download.html`, with shared presentation in `styles.css`. The site uses the vector mark at `assets/klar-mark.svg`.
+The [KLAR website](https://vijayarkananduri.github.io/klar-ai/) is published with GitHub Pages from the `main` branch. Its source pages are `index.html`, `guide.html`, and `download.html`; each page embeds its styles, mirrored from the canonical `styles.css`. The site uses the vector mark at `assets/klar-mark.svg`.
 
 ## Contributors and builds
 

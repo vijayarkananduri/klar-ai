@@ -16,7 +16,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -72,8 +71,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -244,8 +241,6 @@ private fun KlarApp() {
 
     BackHandler(enabled = selectedTab == 3) { selectedTab = settingsReturnTab }
     val sessions = remember(revision) { store.sessions() }
-    val labels = if (settings.larpMode) listOf("Camp", "Tavern", "Questbook") else listOf("Home", "Chat", "Learn")
-
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = selectedTab == 1,
@@ -294,45 +289,7 @@ private fun KlarApp() {
             containerColor = Night,
             bottomBar = {
                 if (selectedTab != 3 && !keyboardVisible) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                            .clip(RoundedCornerShape(40.dp))
-                            .background(Surface1)
-                            .border(1.dp, Surface2, RoundedCornerShape(40.dp))
-                            .padding(5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val icons = listOf(R.drawable.ic_base, R.drawable.ic_chat, R.drawable.ic_learn)
-                        labels.forEachIndexed { index, label ->
-                            val iconSize by animateDpAsState(
-                                targetValue = if (selectedTab == index) 23.dp else 20.dp,
-                                label = "navigationIconSize"
-                            )
-                            Column(
-                                Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 58.dp)
-                                    .clip(RoundedCornerShape(34.dp))
-                                    .background(if (selectedTab == index) Wine else Color.Transparent)
-                                    .clickable { selectedTab = index }
-                                    .padding(vertical = 7.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(icons[index]),
-                                    contentDescription = label,
-                                    tint = if (selectedTab == index) AmberBright else Quiet,
-                                    modifier = Modifier.size(iconSize)
-                                )
-                                if (selectedTab == index) {
-                                    Text(label, style = MaterialTheme.typography.labelSmall, color = Ink, modifier = Modifier.padding(top = 2.dp))
-                                }
-                            }
-                        }
-                    }
+                    FloatingNav(selectedTab, settings.larpMode) { selectedTab = it }
                 }
             }
         ) { innerPadding ->
@@ -374,6 +331,7 @@ private fun KlarApp() {
                     )
                     2 -> Learn(
                         larpMode = settings.larpMode,
+                        messages = sessions.flatMap { it.messages },
                         onOpenSettings = { settingsReturnTab = selectedTab; selectedTab = 3 },
                         onPractice = { prompt ->
                             val newSession = store.createNewSession()
@@ -570,6 +528,7 @@ private fun Home(
     val sessions = store.sessions()
     val current = store.currentSession()
     val allMessages = sessions.flatMap { it.messages }
+    val messages = current.messages
     val name = settings.name.ifBlank { "friend" }
     val levelName = when (settings.level.uppercase()) {
         "A1" -> "Beginner"
@@ -580,52 +539,51 @@ private fun Home(
         "C2" -> "Proficient"
         else -> "Your level"
     }
-    val storyPrompt = "Tell me a short, warm A1 German story set in a café. Keep the German simple, explain a few useful words in English, and ask one gentle question at the end."
+    val storyPrompt = "Tell me a short, warm ${settings.level} German story set in a café. Keep the German simple, explain a few useful words in English, and ask one gentle question at the end."
     val conversationPrompt = "Have a relaxed ${settings.level} German conversation with me about my day. Ask one question at a time and correct only the most useful mistake."
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)) {
         BrandHeader(settings.larpMode, onOpenSettings)
-        Spacer(Modifier.height(26.dp))
-        Text(greeting(name), style = MaterialTheme.typography.headlineLarge, color = Ink)
+        Spacer(Modifier.height(22.dp))
+        Text(greeting(name), style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 33.sp), color = Ink)
         Text(
             if (settings.larpMode) "One small quest for today." else "A small, useful German step for today.",
             style = MaterialTheme.typography.bodyLarge,
             color = Soft,
-            modifier = Modifier.padding(top = 6.dp)
+            modifier = Modifier.padding(top = 4.dp)
         )
 
         Card(
             onClick = onContinue,
-            modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
-            shape = RoundedCornerShape(30.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = Wine),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
-            Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
-                Text(if (settings.larpMode) "YOUR NEXT QUEST" else "YOUR GERMAN", style = MaterialTheme.typography.labelLarge, color = Soft, letterSpacing = 1.5.sp)
+            Column(Modifier.padding(18.dp)) {
+                Text(if (settings.larpMode) "YOUR CURRENT QUEST" else "YOUR GERMAN", style = TextStyle(fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp), color = Ink)
                 Text(
                     "${settings.level.uppercase()} · $levelName",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 28.sp),
                     color = Ink,
-                    modifier = Modifier.padding(top = 10.dp)
+                    modifier = Modifier.padding(top = 7.dp)
                 )
                 Text(
-                    if (current.messages.isEmpty()) "Building words you can actually use" else "Pick up where your conversation left off",
-                    style = MaterialTheme.typography.bodyLarge,
+                    if (settings.larpMode) "Gathering words for the road ahead" else "Building words you can actually use",
+                    style = TextStyle(fontFamily = Body, fontSize = 12.sp, lineHeight = 17.sp),
                     color = Soft,
-                    modifier = Modifier.padding(top = 3.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 Text(
-                    if (current.messages.isEmpty()) "START A CHAT  →" else "CONTINUE  →",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = AmberBright,
-                    letterSpacing = 1.1.sp,
-                    modifier = Modifier.padding(top = 17.dp)
+                    if (settings.larpMode) "RETURN TO THE TAVERN  →" else "CONTINUE  →",
+                    style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.1.sp),
+                    color = Ink,
+                    modifier = Modifier.padding(top = 16.dp)
                 )
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HomeStatCard("NOTES", settings.memoryCount.toString(), Sage, Modifier.weight(1f))
             HomeStatCard("CHATS", sessions.size.toString(), Honey, Modifier.weight(1f))
             HomeStatCard("MESSAGES", allMessages.size.toString(), AmberBright, Modifier.weight(1f))
@@ -633,10 +591,9 @@ private fun Home(
 
         Text(
             if (settings.larpMode) "NEXT FOR YOUR QUEST" else "NEXT FOR YOU",
-            style = MaterialTheme.typography.labelLarge,
+            style = TextStyle(fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp),
             color = Quiet,
-            letterSpacing = 1.7.sp,
-            modifier = Modifier.padding(top = 28.dp, bottom = 2.dp)
+            modifier = Modifier.padding(top = 24.dp, bottom = 2.dp)
         )
         HomePracticeCard(
             title = if (settings.larpMode) "A little tavern story" else "A little story",
@@ -654,54 +611,34 @@ private fun Home(
         )
 
         Text(
-            if (current.messages.isEmpty()) "0 messages in this chat" else "${current.messages.size} messages in this chat",
-            style = MaterialTheme.typography.bodySmall,
+            "${messages.size} messages in this chat · ${if (store.apiKey().isNotBlank()) "${settings.provider.title} connected" else "${settings.provider.title} selected · add your key in Settings"}",
+            style = TextStyle(fontFamily = Display, fontSize = 9.sp, lineHeight = 14.sp),
             color = Quiet,
-            modifier = Modifier.padding(top = 22.dp, bottom = 2.dp)
+            modifier = Modifier.padding(top = 14.dp, bottom = 12.dp)
         )
-        Text(
-            if (store.apiKey().isNotBlank()) "${settings.provider.title} connected" else "${settings.provider.title} selected · add your key in Settings",
-            style = MaterialTheme.typography.bodySmall,
-            color = Quiet
-        )
-        ActivityRhythm(allMessages, Modifier.padding(top = 24.dp, bottom = 28.dp), settings.larpMode)
     }
 }
 
 @Composable
 private fun HomeStatCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.heightIn(min = 92.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Surface1),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Quiet, letterSpacing = 0.8.sp, maxLines = 1, overflow = TextOverflow.Clip)
-            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent, modifier = Modifier.padding(top = 7.dp))
-        }
+    Column(modifier.clip(RoundedCornerShape(17.dp)).background(Surface1).padding(12.dp)) {
+        Text(label, style = TextStyle(fontFamily = Display, fontSize = 8.sp, letterSpacing = 1.sp), color = Sage, maxLines = 1, overflow = TextOverflow.Clip)
+        Text(value, style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp), color = accent, modifier = Modifier.padding(top = 7.dp))
     }
 }
 
 @Composable
 private fun HomePracticeCard(title: String, description: String, action: String, accent: Color, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        shape = RoundedCornerShape(27.dp),
-        colors = CardDefaults.cardColors(containerColor = Surface1),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 9.dp).clip(RoundedCornerShape(20.dp)).background(Surface1)
+            .clickable(onClick = onClick).padding(15.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 17.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = accent)
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = Soft, modifier = Modifier.padding(top = 4.dp))
-            }
-            Text(action, style = MaterialTheme.typography.labelMedium, color = accent, letterSpacing = 0.35.sp, textAlign = TextAlign.End)
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(title, style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp), color = accent)
+            Text(description, style = TextStyle(fontFamily = Body, fontSize = 12.sp, lineHeight = 17.sp), color = Soft, modifier = Modifier.padding(top = 4.dp))
         }
+        Text(action, style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 0.5.sp), color = accent, textAlign = TextAlign.End)
     }
 }
 
@@ -1113,7 +1050,7 @@ private fun ConversationRow(session: ChatSession, larpMode: Boolean, selected: B
 }
 
 @Composable
-private fun Learn(larpMode: Boolean, onOpenSettings: () -> Unit, onPractice: (String) -> Unit) {
+private fun Learn(larpMode: Boolean, messages: List<StoredMessage>, onOpenSettings: () -> Unit, onPractice: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp)) {
         ScreenHeader(
             title = if (larpMode) "Questbook" else "Learn",
@@ -1136,6 +1073,37 @@ private fun Learn(larpMode: Boolean, onOpenSettings: () -> Unit, onPractice: (St
             onPractice(if (larpMode) "Give me a five-word A1 German recall quest with everyday words. Ask one word at a time and explain mistakes briefly." else "Give me a five-word everyday A1 German recall practice. Ask one word at a time and explain mistakes briefly.")
         }
         Text(if (larpMode) "No points for speed. One useful phrase is a win." else "No points for speed. A small useful phrase counts.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 22.dp, bottom = 18.dp))
+        ActivityRhythm(messages, Modifier.padding(bottom = 28.dp), larpMode)
+    }
+}
+
+@Composable
+private fun FloatingNav(selected: Int, larpMode: Boolean, onSelect: (Int) -> Unit) {
+    val labels = if (larpMode) listOf("CAMP", "TAVERN", "QUESTBOOK") else listOf("HOME", "CHAT", "LEARN")
+    val glyphs = listOf("⌂", "◌", "✦")
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).height(60.dp)
+            .clip(CircleShape).background(Surface1).border(1.dp, Sage.copy(alpha = 0.2f), CircleShape).padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        labels.forEachIndexed { index, label ->
+            val active = index == selected
+            Box(
+                Modifier.weight(if (active) 1.4f else 0.8f).fillMaxHeight().clip(CircleShape)
+                    .background(if (active) Wine else Color.Transparent).clickable { onSelect(index) }
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center
+            ) {
+                if (active) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text(glyphs[index], color = Honey, fontFamily = Display, fontSize = 14.sp, lineHeight = 15.sp)
+                        Text(label, color = Ink, fontFamily = Display, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.35.sp, maxLines = 1)
+                    }
+                } else {
+                    Text(glyphs[index], color = Soft, fontFamily = Display, fontSize = 18.sp, lineHeight = 19.sp)
+                }
+            }
+        }
     }
 }
 
@@ -1434,7 +1402,7 @@ private fun greeting(name: String): String {
         hour < 17 -> "Good afternoon"
         else -> "Good evening"
     }
-    return "$prefix, ${name.ifBlank { "friend" }}."
+    return "$prefix, ${name.ifBlank { "friend" }}"
 }
 
 private fun openWeb(context: Context, url: String) {

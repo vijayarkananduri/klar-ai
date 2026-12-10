@@ -55,7 +55,7 @@ jobs:
           prerelease: true
           fail_on_unmatched_files: true
           body: |
-            This testing preview brings back KLAR’s warm, expressive design, adds the supplied background-free vector mark, improves chat and history spacing, and carries LARP language across the app. Teaching-style saves now show a lasting saved state, and Gemini defaults to the current Gemini 3.6 Flash model.
+            This testing preview restores the earlier KLAR home structure: a level card, compact Notes/Chats/Messages counts, “Next for you” story and conversation cards, and weighted pill navigation. The activity-rhythm panel now lives under Learn, while the existing logo, animation, chat, history, and practice flows are preserved. The website pages are aligned with the app and include their styling inline.
 
             The APK is signed with the GitHub Actions debug certificate. It is not a production- or Play Store-signed release. A debug APK signed with a different certificate may not update an older installation; export chats before replacing an existing build. Uninstalling an older app removes its local chats, notes, and saved provider key.
 
