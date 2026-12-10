@@ -1,2 +1,40 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Metabasis Updates — APK and releases</title><meta name="description" content="Download Metabasis Android debug APKs from GitHub Releases and Actions."><meta property="og:title" content="Metabasis Updates — APK and releases"><meta property="og:description" content="Download Metabasis Android debug APKs from GitHub Releases and Actions."><link rel="icon" type="image/png" href="assets/metabasis_logo.png">
-<link rel="stylesheet" href="styles.css"></head><body><header class="top"><a class="brand" href="index.html"><img class="brand-logo" src="assets/metabasis_logo.png" alt=""><span>METABASIS</span></a><nav><a href="index.html">Home</a><a href="metabasis-guide.html">Guide</a><a href="https://github.com/vijayarkananduri/metabasis/releases">GitHub releases</a></nav></header><main class="article"><div class="eyebrow">RELEASE CHANNEL</div><h1>Get the instrument.</h1><p class="lead">Metabasis is built as an Android debug APK for testing and inspection. Releases are unsigned while the project is in v1.</p><section class="dark-card"><span class="eyebrow">LATEST BUILD</span><h2>Download from GitHub</h2><p>Use the latest tagged release for a straightforward APK download. For the newest in-progress build, open a successful Android debug workflow and download the <strong>metabasis-debug-apk</strong> artifact.</p><a class="button" href="https://github.com/vijayarkananduri/metabasis/releases">Open GitHub releases</a></section><h2>Install</h2><p>Download <strong>app-debug.apk</strong> on an Android 8.0+ device. Android may warn that the APK is unsigned or from an unknown source. This is expected for the v1 debug workflow.</p><h2>What the current build includes</h2><p>Base, Traces, and Tune; local hardware step counting with an approximate fallback when needed; evolving five-stage themes; haptic ticks; a calendar heatmap; and local JSON import/export.</p><h2>Validate on your phone</h2><p>Real-device checks should cover sensor behavior, background battery restrictions, small-screen layout, accessibility contrast, and the light/dark chassis choices.</p></main><footer><span>Metabasis v1 — Vijayarka Nanduri</span><span><a href="https://alive-ui.netlify.app/">Alive UI</a></span></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111012">
+  <meta name="description" content="Find KLAR Android APK builds and release notes in the official klar-ai GitHub repository.">
+  <link rel="icon" type="image/png" href="assets/klar_logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Get KLAR — Android builds</title>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="index.html" aria-label="KLAR home"><img src="assets/klar_logo.png" alt=""><span>KLAR</span></a>
+    <nav aria-label="Main navigation"><a href="index.html">Home</a><a href="metabasis-guide.html">Field guide</a><a class="nav-cta" href="https://github.com/vijayarkananduri/klar-ai">GitHub</a></nav>
+  </header>
+  <main class="wrap article">
+    <p class="eyebrow">ANDROID · BUILD CHANNEL</p>
+    <h1>Get the app.</h1>
+    <p class="lede">KLAR is an Android app. GitHub Actions builds a debug APK from the current source when the main branch changes. Tagged versions produce release APKs.</p>
+    <section class="download-card">
+      <p class="eyebrow">LATEST DEBUG BUILD</p>
+      <h2>Open the Actions page</h2>
+      <p>Choose the latest successful “KLAR Android APK” run and download its <code>klar-debug-apk</code> artifact. GitHub requires repository access to download the artifact because the source repository is private.</p>
+      <div class="actions"><a class="button primary" href="https://github.com/vijayarkananduri/klar-ai/actions">View APK builds <span aria-hidden="true">↗</span></a><a class="button quiet" href="https://github.com/vijayarkananduri/klar-ai/releases">View releases</a></div>
+    </section>
+    <section>
+      <h2>Install on Android</h2>
+      <ol><li>Download the APK artifact from a successful workflow run.</li><li>Extract the APK from the downloaded archive.</li><li>Open the APK on your phone and follow Android’s installation prompt.</li></ol>
+      <div class="note">Debug APKs are for testing and may show Android’s unknown-source warning. Only install a build from a repository you trust.</div>
+    </section>
+    <section>
+      <h2>Before you start</h2>
+      <p>KLAR uses an API key from the provider you choose. The key is not bundled with the app. You supply it during setup, and your provider may charge for model usage.</p>
+      <p>For setup steps, privacy details, and app controls, read the <a href="metabasis-guide.html">KLAR field guide</a>.</p>
+    </section>
+  </main>
+  <footer class="site-footer wrap"><a class="brand" href="index.html"><img src="assets/klar_logo.png" alt=""><span>KLAR</span></a><a href="metabasis-guide.html">Field guide</a><a href="index.html">Home</a></footer>
+</body>
+</html>

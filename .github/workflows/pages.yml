@@ -1,0 +1,50 @@
+name: Deploy KLAR website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'index.html'
+      - 'styles.css'
+      - 'metabasis-guide.html'
+      - 'metabasis-updates.html'
+      - 'app/src/main/res/drawable-nodpi/klar_logo.png'
+      - 'app/src/main/res/font/inter.ttf'
+      - 'app/src/main/res/font/space_grotesk.ttf'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Prepare the public site artifact
+        run: |
+          mkdir -p _site/assets _site/app-fonts
+          cp index.html styles.css metabasis-guide.html metabasis-updates.html _site/
+          cp app/src/main/res/drawable-nodpi/klar_logo.png _site/assets/klar_logo.png
+          cp app/src/main/res/font/inter.ttf _site/app-fonts/inter.ttf
+          cp app/src/main/res/font/space_grotesk.ttf _site/app-fonts/space-grotesk.ttf
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy site
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -24,7 +24,10 @@ data class KlarSettings(
     val name: String = "",
     val provider: Provider = Provider.GEMINI,
     val model: String = "gemini-2.0-flash",
-    val notifications: Boolean = true,
+    val notifications: Boolean = false,
+    val larpMode: Boolean = false,
+    val nudgeHour: Int = 20,
+    val nudgeMinute: Int = 0,
     val tone: String = "Friendly, patient, encouraging",
     val level: String = "A1",
     val wordsLearned: Int = 0,
@@ -49,7 +52,10 @@ class LocalStore(context: Context) {
         name = prefs.getString("name", "") ?: "",
         provider = runCatching { Provider.valueOf(prefs.getString("provider", Provider.GEMINI.name)!!) }.getOrDefault(Provider.GEMINI),
         model = prefs.getString("model", Provider.GEMINI.defaultModel) ?: Provider.GEMINI.defaultModel,
-        notifications = prefs.getBoolean("notifications", true),
+        notifications = prefs.getBoolean("notifications", false),
+        larpMode = prefs.getBoolean("larp_mode", false),
+        nudgeHour = prefs.getInt("nudge_hour", 20).coerceIn(0, 23),
+        nudgeMinute = prefs.getInt("nudge_minute", 0).coerceIn(0, 59),
         tone = prefs.getString("tone", "Friendly, patient, encouraging") ?: "Friendly, patient, encouraging",
         level = prefs.getString("level", "A1") ?: "A1",
         wordsLearned = prefs.getInt("words_learned", 0),
@@ -71,6 +77,10 @@ class LocalStore(context: Context) {
 
     fun updateTone(tone: String) { prefs.edit().putString("tone", tone.trim()).apply() }
     fun updateNotifications(enabled: Boolean) { prefs.edit().putBoolean("notifications", enabled).apply() }
+    fun updateLarpMode(enabled: Boolean) { prefs.edit().putBoolean("larp_mode", enabled).apply() }
+    fun updateNudgeTime(hour: Int, minute: Int) {
+        prefs.edit().putInt("nudge_hour", hour.coerceIn(0, 23)).putInt("nudge_minute", minute.coerceIn(0, 59)).apply()
+    }
     fun apiKey(): String = decrypt(prefs.getString("api_key", "") ?: "")
 
     fun sessions(): List<ChatSession> = runCatching {

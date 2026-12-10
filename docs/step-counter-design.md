@@ -1,4 +1,7 @@
-# Step-counter implementation notes
+# Legacy Metabasis step-counter notes
+
+> Archive only: these notes describe the former Metabasis step-counter project. They do not describe the KLAR Android app and are not part of the KLAR website or runtime.
+
 
 Metabasis uses the phone's Android motion sensors directly; it does not read or write Health Connect data and does not require a network connection. The preferred source is `Sensor.TYPE_STEP_COUNTER`, which reports steps since the last device reboot. Android's [step-counter guide](https://developer.android.com/health-and-fitness/fitness/basic-app/read-step-count-data) specifically says the sensor listener should remain registered to collect events and demonstrates a foreground service; Android's [health foreground-service type](https://developer.android.com/develop/background-work/services/fgs/service-types) lists `ACTIVITY_RECOGNITION` as a valid runtime prerequisite. Metabasis persists the last raw sensor value, differences new readings, and treats a lower reading as a device reboot. A persistent health foreground service records day-by-day local totals and attempts restart after boot/package update; Android's evolving background-start rules can still prevent an automatic restart, in which case opening the app resumes collection.
 
