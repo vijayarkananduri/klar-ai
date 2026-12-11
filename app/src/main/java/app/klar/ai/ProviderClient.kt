@@ -6,11 +6,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class ProviderClient {
-    fun ask(provider: Provider, model: String, apiKey: String, prompt: String, context: String): Result<String> = runCatching {
+    fun ask(provider: Provider, model: String, apiKey: String, prompt: String, context: String, tone: String = "Friendly, patient, encouraging", larpMode: Boolean = false): Result<String> = runCatching {
         require(apiKey.isNotBlank()) { "Add an API key in Settings before chatting." }
         val system = """
             You are KLAR, a warm, precise German-learning friend.
             Teach through useful conversation, short stories, context, repetition, and gentle correction.
+            Requested teaching tone: $tone
+            ${if (larpMode) "Use a warm, lightly role-playing voice. You may call the learner an adventurer and frame practice as a small quest, but keep German instruction clear and never let fantasy language obscure meaning." else "Use a natural, contemporary voice without role-playing terminology."}
             Adapt to the learner's level, interests, mistakes, pace, and preferred style.
             Use English when it makes a German idea clear, then give natural German examples.
             Mix story scenes, structured progression, everyday conversational German, pattern explanations, frequency vocabulary, spaced recall, and contextual practice.
