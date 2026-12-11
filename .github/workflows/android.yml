@@ -51,7 +51,11 @@ jobs:
             -alias klar-release -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=KLAR, OU=Android, O=KLAR, L=Remote, ST=NA, C=US"
       - name: Build debug APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: gradle --no-daemon assembleDebug
+      - name: Build release APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: gradle --no-daemon assembleRelease
       - name: Upload debug APK
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v4
@@ -60,19 +64,22 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-      - name: Publish testing pre-release
+      - name: Upload release APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: klar-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish official release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: KLAR ${{ github.ref_name }} testing preview
-          prerelease: true
+          name: KLAR ${{ github.ref_name }}
+          prerelease: false
           fail_on_unmatched_files: true
+          generate_release_notes: true
           body: |
-            This follow-up preview gives KLAR a floating Material 3 bottom navigation bar, more breathing room on Home, and a faint, fixed grain texture across the app. The warm palette, logo, animation, onboarding, provider setup, chat history, learning prompts, settings, and local key storage are preserved.
-
-            The APK is signed with the GitHub Actions debug certificate. It is not a production- or Play Store-signed release. A debug APK signed with a different certificate may not update an older installation; export chats before replacing an existing build. Uninstalling an older app removes its local chats, notes, and saved provider key.
-
-            Website: https://vijayarkananduri.github.io/klar-ai/
-            Download notes: https://vijayarkananduri.github.io/klar-ai/download.html
-            Field guide: https://vijayarkananduri.github.io/klar-ai/guide.html
-          files: app/build/outputs/apk/debug/app-debug.apk
+            Official KLAR Android release. KLAR is a private German-learning companion with local chat history, personalized practice, direct provider connections, and encrypted on-device API keys.
+          files: app/build/outputs/apk/release/app-release.apk
