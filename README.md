@@ -1,39 +1,109 @@
-# KLAR — German for the life you’re already living
+# KLAR
 
-Try everyday conversations, ask why a phrase works, and build confidence one small exchange at a time. KLAR is an Android companion for practising German through chat, everyday situations, short prompts, and explanations shaped around your learning preferences.
+### German for the life you're already living.
 
-## Practise in small, useful steps
+<p align="left">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white" />
+  <img src="https://img.shields.io/badge/Language-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" />
+  <img src="https://img.shields.io/badge/Open%20Source-Yes-brightgreen?style=flat-square" />
+  <a href="https://github.com/vijayarkananduri/klar-ai/releases/latest"><img src="https://img.shields.io/github/v/release/vijayarkananduri/klar-ai?style=flat-square&label=Latest%20Release" /></a>
+  <a href="https://github.com/vijayarkananduri/klar-ai/releases"><img src="https://img.shields.io/github/downloads/vijayarkananduri/klar-ai/total?style=flat-square&label=Downloads" /></a>
+</p>
 
-- Chat in English or German. Ask questions, try a phrase, or request a gentle correction.
-- Start from a story, explanation, recall round, or conversation scene. Edit each prompt before sending it.
-- Return to saved chats and local learning notes on your phone.
-- Choose a teaching style, turn on LARP labels, and set a local daily reminder.
-- Read the [field guide](guide.html) for setup, practice ideas, chat history, backups, privacy, and troubleshooting.
+**KLAR** means *clear* in German.
 
-## Provider keys and privacy
+KLAR is a personal German-learning companion for Android. It is built around a simple idea: learning a language should feel more like having a conversation than completing a course.
 
-KLAR has no account system, KLAR backend, or bundled AI service. You bring an API key from a supported provider. The app currently lists Gemini, Groq, OpenAI, Grok, NVIDIA, and OpenAI-compatible endpoints. Provider plans may charge for use, and providers set their own model access, privacy, and retention terms.
+Talk about your day, explore everyday situations, ask questions, make mistakes and continue learning from where you left off.
 
-Your key, chats, learning notes, preferences, and reminder times are stored in app-private storage on your phone. Android Keystore encrypts the provider key. When you send a message, KLAR sends your prompt and relevant learning notes to the provider you selected. Export chats and notes as JSON to keep a backup or move them to another installation. Avoid sending passwords or other sensitive information in prompts.
+## What is KLAR?
 
-## Try the Android preview
+Most language-learning experiences focus on completing lessons, memorising vocabulary and maintaining streaks.
 
-Download the latest preview from [GitHub Releases](https://github.com/vijayarkananduri/klar-ai/releases). The release contains a debug testing build, not a Play Store or production-signed release. Android may refuse to update an existing installation if its signing certificate differs. Export chats before replacing a build. Uninstalling removes local chats, notes, and the saved provider key.
+KLAR explores a different approach.
 
-For installation steps and setup help, read the [KLAR field guide](guide.html) or visit the [download page](download.html). You can also find temporary build artifacts on the public [Actions page](https://github.com/vijayarkananduri/klar-ai/actions).
+It gives you a space to practise German through conversations that can adapt to your level, interests and previous learning. You can ask questions, request simpler explanations, revisit familiar phrases and learn at your own pace.
 
-## Website
+It is an independent open-source experiment. German is the starting point, and there's plenty more to explore.
 
-The [KLAR website](https://vijayarkananduri.github.io/klar-ai/) is published with GitHub Pages from the `main` branch. Its source pages are `index.html`, `guide.html`, and `download.html`; each page embeds its styles, mirrored from the canonical `styles.css`. The site uses the vector mark at `assets/klar-mark.svg`.
+## What you can do
 
-## Contributors and builds
+- **Have conversations:** Practise in German or English without worrying about getting everything right.
+- **Learn through situations:** Explore everyday scenarios, stories and role-play.
+- **Understand, not just memorise:** Ask for explanations, translations and examples.
+- **Get gentle corrections:** Learn from mistakes without interrupting the flow.
+- **Continue where you left off:** Revisit previous conversations and relevant learning notes.
+- **Make it personal:** Adjust your learning level, teaching tone and preferences.
 
-Contributions are welcome. Read the [contribution guide](CONTRIBUTING.md) before making a substantial change. Do not include API keys or private chat content in issues.
+## The learning experience
 
-To build the Android app, open the project in Android Studio with JDK 17 and Android SDK 35, or run:
+KLAR brings together different ways to practise:
 
-```bash
-gradle --no-daemon assembleDebug
-```
+| Mode | Purpose |
+|---|---|
+| Meet | Start conversations and get comfortable with German. |
+| Use | Practise through stories and everyday situations. |
+| Keep | Revisit phrases and reinforce what you've learned. |
 
-GitHub Actions builds a debug APK for changes to `main` and pull requests. A version tag publishes an installable debug APK as a testing pre-release. It is not signed for production or the Play Store. Provider access and model charges remain subject to the provider’s terms.
+
+## Get KLAR
+
+**Latest release: v1.2.0**
+
+[![Download APK](https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vijayarkananduri/klar-ai/releases/latest)
+
+Download the signed APK from [GitHub Releases](https://github.com/vijayarkananduri/klar-ai/releases/latest).
+
+1. Download `app-release.apk`.
+2. Open the downloaded APK on your Android device.
+3. Allow installation from your browser or file manager if Android asks.
+4. Complete the onboarding process and configure your AI provider.
+
+KLAR is distributed through GitHub Releases and is not currently distributed through Google Play.
+
+## AI providers
+
+KLAR follows a bring-your-own-API-key approach. You connect your preferred supported provider.
+
+Supported providers include:
+
+- Google Gemini
+- Groq
+- OpenAI
+- xAI Grok
+- NVIDIA
+- Custom OpenAI-compatible endpoints
+
+Provider availability and model support may vary. API usage can incur charges according to your provider's pricing.
+
+## Privacy and data
+
+KLAR is designed around local-first storage.
+
+- No KLAR account is required.
+- No KLAR-operated AI backend is required.
+- Conversations, learning notes and preferences are stored locally in app-private storage.
+- Your API key is encrypted using Android Keystore.
+- Only the prompt and relevant learning context needed for a request are sent to your selected AI provider.
+- You can export and import your learning data.
+
+Your chosen AI provider processes the information sent to it. Review its privacy and data-retention policies before using it. Avoid sending sensitive personal information.
+
+## Open source
+
+KLAR is an independent open-source project released under the MIT License.
+
+The project is currently focused on German learning, but the broader idea is to explore how conversational AI can make language learning more personal and accessible.
+
+There is still a lot to improve. Feedback, bug reports, ideas and contributions are welcome.
+
+- [Source code](https://github.com/vijayarkananduri/klar-ai)
+- [Website](https://vijayarkananduri.github.io/klar-ai/)
+- [Releases](https://github.com/vijayarkananduri/klar-ai/releases)
+- [Contributing guide](CONTRIBUTING.md)
+- [License](LICENSE)
+
+---
+
+**KLAR — German for the life you're already living.**
