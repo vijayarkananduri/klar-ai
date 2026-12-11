@@ -1,6 +1,7 @@
 package app.klar.ai
 
 import android.Manifest
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,6 +24,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,6 +95,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -106,6 +112,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -431,7 +438,7 @@ private fun AnimatedSplash() {
     )
     Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.klar_logo_transparent), "KLAR's organic spark logo", contentScale = ContentScale.Fit, modifier = Modifier.size(184.dp).graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = tilt })
+            Image(painterResource(R.drawable.klar_logo_transparent), "KLAR's organic spark logo", contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(AmberBright), modifier = Modifier.size(184.dp).graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = tilt })
             Text("KLAR", style = MaterialTheme.typography.displayLarge, color = Ink, modifier = Modifier.padding(top = 24.dp))
             Text(
                 "A little German, a little more yours.",
@@ -934,7 +941,7 @@ private fun Chat(
 private fun EmptyChat(name: String, larpMode: Boolean, onSuggestion: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(74.dp).clip(RoundedCornerShape(26.dp)).background(Surface1), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = "KLAR spark", contentScale = ContentScale.Fit, modifier = Modifier.size(54.dp))
+            Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = "KLAR spark", contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(AmberBright), modifier = Modifier.size(54.dp))
         }
         Text("Hi ${name.ifBlank { "there" }}.", style = MaterialTheme.typography.headlineMedium, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
         Text(
@@ -1019,7 +1026,7 @@ private fun ChatHistoryDrawer(
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(38.dp))
+            Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(AmberBright), modifier = Modifier.size(38.dp))
             Column(Modifier.padding(start = 10.dp)) {
                 Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
                 Text(if (larpMode) "Your questbook" else "Your conversations", style = MaterialTheme.typography.bodyMedium, color = Soft)
@@ -1124,40 +1131,56 @@ private fun Learn(larpMode: Boolean, messages: List<StoredMessage>, onOpenSettin
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp)) {
         ScreenHeader(
             title = if (larpMode) "Questbook" else "Learn",
-            subtitle = if (larpMode) "Pick a path. We'll keep the German clear." else "A few ways to practise, all at your pace.",
+            subtitle = if (larpMode) "One small quest, then one useful phrase." else "A calm path from meeting a phrase to using it.",
             onSettings = onOpenSettings,
             larpMode = larpMode
         )
-        Text(if (larpMode) "Choose your next quest" else "Choose your kind of moment", style = MaterialTheme.typography.headlineMedium, color = Ink, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
-        Text(if (larpMode) "Each card opens a scene you can shape yourself." else "Every card opens a chat you can shape yourself.", style = MaterialTheme.typography.bodyLarge, color = Soft)
-        PracticeCard(R.drawable.ic_spark, if (larpMode) "A story quest" else "Follow a story", if (larpMode) "Choose what happens next, in clear German." else "Make a small scene memorable enough to keep.", AmberBright) {
+        Text(if (larpMode) "Your next quest" else "Your learning loop", style = MaterialTheme.typography.headlineMedium, color = Ink, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
+        Text(if (larpMode) "Meet a phrase, use it in a scene, then bring it back later." else "KLAR moves with you: meet a phrase, use it, understand it, then remember it.", style = MaterialTheme.typography.bodyLarge, color = Soft)
+        Card(Modifier.fillMaxWidth().padding(top = 14.dp), shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = Surface1)) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                LearningStep("01", "Meet", "See it", AmberBright, Modifier.weight(1f))
+                LearningStep("02", "Use", "Say it", Honey, Modifier.weight(1f))
+                LearningStep("03", "Keep", "Recall it", Sage, Modifier.weight(1f))
+            }
+        }
+        Text(if (larpMode) "Choose a quest" else "Choose today's mode", style = MaterialTheme.typography.titleLarge, color = Ink, modifier = Modifier.padding(top = 22.dp, bottom = 2.dp))
+        PracticeCard(R.drawable.ic_spark, if (larpMode) "A story quest" else "Start with a story", if (larpMode) "Choose what happens next, in clear German." else "Meet useful language inside a memorable moment.", AmberBright) {
             onPractice(if (larpMode) "Start a playful A1 German role-play about ordering food at a market. Use clear simple sentences and let me choose the next action." else "Start a short A1 German story about ordering food. Use clear simple sentences and let me choose the next action.")
         }
-        PracticeCard(R.drawable.ic_chat, if (larpMode) "Tavern talk" else "Everyday conversation", if (larpMode) "A friendly scene with natural phrases and gentle corrections." else "Natural phrases, gentle corrections, no role-play required.", Honey) {
+        PracticeCard(R.drawable.ic_chat, if (larpMode) "Tavern talk" else "Use it in conversation", if (larpMode) "A friendly scene with natural phrases and gentle corrections." else "Say what you mean with natural phrases and kind corrections.", Honey) {
             onPractice(if (larpMode) "Have a relaxed, lightly role-played A1 German conversation with me in a tavern about my morning. Ask one question at a time and correct gently." else "Have a relaxed A1 German conversation with me about my morning. Ask one question at a time and correct gently.")
         }
-        PracticeCard(R.drawable.ic_learn, if (larpMode) "Decode a phrase" else "Untangle a phrase", "Understand one useful pattern with examples from real life.", Honey) {
+        PracticeCard(R.drawable.ic_learn, if (larpMode) "Decode a phrase" else "Make it make sense", "Understand one useful pattern with examples from real life.", Sage) {
             onPractice("Explain one useful German sentence pattern in plain English, then show three natural A1 examples.")
         }
-        PracticeCard(R.drawable.ic_spark, if (larpMode) "Guild word round" else "Bring words back", if (larpMode) "Call five useful words back, one at a time." else "A friendly recall round, one useful word at a time.", AmberBright) {
+        PracticeCard(R.drawable.ic_spark, if (larpMode) "Guild word round" else "Bring it back", if (larpMode) "Call five useful words back, one at a time." else "A short recall round that brings useful words back at the right time.", AmberBright) {
             onPractice(if (larpMode) "Give me a five-word A1 German recall quest with everyday words. Ask one word at a time and explain mistakes briefly." else "Give me a five-word everyday A1 German recall practice. Ask one word at a time and explain mistakes briefly.")
         }
-        Text(if (larpMode) "No points for speed. One useful phrase is a win." else "No points for speed. A small useful phrase counts.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 22.dp, bottom = 18.dp))
-        ActivityRhythm(messages, Modifier.padding(bottom = 28.dp), larpMode)
+        Text(if (larpMode) "No points for speed. One useful phrase is a win." else "No points for speed. A small useful phrase counts.", style = MaterialTheme.typography.bodyMedium, color = Quiet, modifier = Modifier.padding(top = 18.dp, bottom = 28.dp))
+    }
+}
+
+@Composable
+private fun LearningStep(number: String, title: String, detail: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(number, style = MaterialTheme.typography.labelSmall, color = color)
+        Text(title, style = MaterialTheme.typography.titleSmall, color = Ink, modifier = Modifier.padding(top = 4.dp))
+        Text(detail, style = MaterialTheme.typography.labelSmall, color = Quiet, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
 @Composable
 private fun FloatingNav(selected: Int, larpMode: Boolean, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val labels = if (larpMode) listOf("Camp", "Tavern", "Questbook") else listOf("Home", "Chat", "Learn")
-    val icons = listOf(R.drawable.ic_base, R.drawable.ic_chat, R.drawable.ic_learn)
+    val icons = listOf(Icons.Outlined.Home, Icons.Outlined.ChatBubbleOutline, Icons.Outlined.MenuBook)
     Row(modifier, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         labels.forEachIndexed { index, label ->
             val active = selected == index
             val width by animateDpAsState(if (active) 108.dp else 58.dp, tween(260), label = "navWidth$index")
             Box(Modifier.padding(horizontal = 3.dp).size(width = width, height = 56.dp).clip(RoundedCornerShape(28.dp)).background(if (active) Wine else Color.Transparent).clickable { onSelect(index) }, contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(painterResource(icons[index]), contentDescription = label, tint = if (active) AmberBright else Quiet, modifier = Modifier.size(if (active) 22.dp else 19.dp))
+                    Icon(imageVector = icons[index], contentDescription = label, tint = if (active) AmberBright else Quiet, modifier = Modifier.size(if (active) 22.dp else 19.dp))
                     if (active) Text(label, color = Ink, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                 }
             }
@@ -1186,6 +1209,20 @@ private fun SettingsScreen(
         val hour = parts.getOrNull(0)?.toIntOrNull()
         val minute = parts.getOrNull(1)?.toIntOrNull()
         if (parts.size == 2 && hour != null && minute != null && hour in 0..23 && minute in 0..59) hour to minute else null
+    }
+    var clockOpen by remember { mutableStateOf(false) }
+    if (clockOpen) {
+        val startHour = parsedTime?.first ?: settings.nudgeHour
+        val startMinute = parsedTime?.second ?: settings.nudgeMinute
+        DisposableEffect(Unit) {
+            val dialog = TimePickerDialog(context, { _, hour, minute ->
+                nudgeTime = String.format(Locale.ROOT, "%02d:%02d", hour, minute)
+                clockOpen = false
+            }, startHour, startMinute, true)
+            dialog.setOnDismissListener { clockOpen = false }
+            dialog.show()
+            onDispose { dialog.dismiss() }
+        }
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         store.updateNotifications(granted)
@@ -1256,6 +1293,7 @@ private fun SettingsScreen(
                 )
             }
             AppField(nudgeTime, { nudgeTime = it.take(5) }, if (settings.larpMode) "Quest time (24-hour)" else "Reminder time (24-hour)", "20:30")
+            SecondaryButton("Choose time with clock") { clockOpen = true }
             PrimaryButton(if (settings.larpMode) "Save daily quest time" else "Save reminder time", enabled = parsedTime != null) {
                 parsedTime?.let { (hour, minute) ->
                     store.updateNudgeTime(hour, minute)
@@ -1335,7 +1373,7 @@ private fun BrandHeader(larpMode: Boolean, onSettings: () -> Unit) {
 @Composable
 private fun BrandIdentity(larpMode: Boolean, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = "KLAR logo", contentScale = ContentScale.Fit, modifier = Modifier.size(40.dp))
+        Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = "KLAR logo", contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(AmberBright), modifier = Modifier.size(40.dp))
         Column(Modifier.padding(start = 10.dp)) {
             Text("KLAR", style = MaterialTheme.typography.titleLarge, color = AmberBright)
             Text(if (larpMode) "Your pocket-sized guild" else "German, made personal", style = MaterialTheme.typography.bodySmall, color = Quiet)
@@ -1358,7 +1396,7 @@ private fun ScreenHeader(title: String, subtitle: String, onSettings: () -> Unit
 
 @Composable
 private fun LogoCard(modifier: Modifier) {
-    Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = "KLAR organic spark logo", contentScale = ContentScale.Fit, modifier = modifier)
+    Image(painterResource(R.drawable.klar_logo_transparent), contentDescription = "KLAR organic spark logo", contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(AmberBright), modifier = modifier)
 }
 
 @Composable
