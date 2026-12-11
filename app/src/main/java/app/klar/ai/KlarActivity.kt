@@ -33,6 +33,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -61,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -148,9 +152,12 @@ private fun Onboarding(onComplete: (String, Provider, String, String) -> Unit) {
     var provider by remember { mutableStateOf(Provider.GEMINI) }
     var model by remember { mutableStateOf(provider.defaultModel) }
     var key by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(Amoled).verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(18.dp))
-        LogoCard(Modifier.fillMaxWidth().height(150.dp))
+    var introVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { introVisible = true }
+    val introProgress by animateFloatAsState(if (introVisible) 1f else 0f, tween(650), label = "onboardingIntro")
+    Column(Modifier.fillMaxSize().background(Amoled).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp).graphicsLayer { alpha = introProgress; scaleX = .96f + introProgress * .04f; scaleY = .96f + introProgress * .04f }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(10.dp))
+        LogoCard(Modifier.size(width = 230.dp, height = 128.dp))
         Text("KLAR", color = Amber, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 34.sp, letterSpacing = 4.sp, modifier = Modifier.padding(top = 16.dp))
         Text("A GERMAN FRIEND THAT TEACHES", color = Honey, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.4.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(22.dp))
@@ -291,8 +298,8 @@ private fun Settings(settings: KlarSettings, store: LocalStore, refresh: () -> U
 }
 
 @Composable private fun BrandHeader() { Row(verticalAlignment = Alignment.CenterVertically) { LogoMark(Modifier.size(42.dp)); Column(Modifier.padding(start = 10.dp)) { Text("KLAR", color = Amber, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 1.8.sp); Text("German, made personal", color = Leaf, fontFamily = Body, fontSize = 10.sp) } } }
-@Composable private fun LogoCard(modifier: Modifier) { Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo), "KLAR organic logo", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) } }
-@Composable private fun LogoMark(modifier: Modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo), "KLAR logo", contentScale = ContentScale.Crop, modifier = modifier.clip(CircleShape).background(Color.White)) }
+@Composable private fun LogoCard(modifier: Modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo_transparent), "KLAR organic logo", contentScale = ContentScale.Fit, modifier = modifier) }
+@Composable private fun LogoMark(modifier: Modifier) { Image(painterResource(app.klar.ai.R.drawable.klar_logo_transparent), "KLAR logo", contentScale = ContentScale.Fit, modifier = modifier) }
 @Composable private fun OnboardTitle(text: String) { Text(text, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 10.dp)) }
 @Composable private fun FeatureLine(title: String, body: String, color: Color) { Row(Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(CircleShape).background(color)); Column(Modifier.padding(start = 11.dp)) { Text(title, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(body, color = Soft, fontFamily = Body, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp)) } } }
 @Composable private fun SectionLabel(text: String) { Text(text, color = Leaf, fontFamily = Display, fontSize = 10.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
@@ -306,7 +313,21 @@ private fun Settings(settings: KlarSettings, store: LocalStore, refresh: () -> U
 @Composable private fun ProviderPicker(selected: Provider, onSelect: (Provider) -> Unit) { var expanded by remember { mutableStateOf(false) }; Box { OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp)) { Text("${selected.title} · ${selected.hint}", color = Ink, fontFamily = Body, fontSize = 12.sp) }; DropdownMenu(expanded, { expanded = false }) { Provider.values().forEach { provider -> DropdownMenuItem(text = { Text(provider.title) }, onClick = { onSelect(provider); expanded = false }) } } } }
 @Composable private fun Field(value: String, onChange: (String) -> Unit, label: String, placeholder: String, secret: Boolean = false) { OutlinedTextField(value, onChange, label = { Text(label) }, placeholder = { Text(placeholder) }, singleLine = true, visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None, keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Amber, unfocusedBorderColor = Leaf.copy(alpha = .35f), focusedLabelColor = Amber, cursorColor = Amber)) }
 @Composable private fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) { Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 7.dp), shape = RoundedCornerShape(22.dp), colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Amoled, disabledContainerColor = Amber.copy(alpha = .28f))) { Text(label, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.1.sp) } }
-@Composable private fun FloatingNav(selected: Int, onSelect: (Int) -> Unit) { Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp).height(58.dp).clip(CircleShape).background(Surface1).border(1.dp, Leaf.copy(alpha = .2f), CircleShape).padding(5.dp), horizontalArrangement = Arrangement.SpaceEvenly) { listOf("HOME", "CHAT", "LEARN", "MORE").forEachIndexed { index, label -> Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if (index == selected) Soul else Color.Transparent).clickable { onSelect(index) }, contentAlignment = Alignment.Center) { Text(label, color = if (index == selected) Amber else Soft, fontFamily = Display, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .4.sp) } } } }
+@Composable private fun FloatingNav(selected: Int, onSelect: (Int) -> Unit) {
+    val items = listOf("⌂" to "Home", "◌" to "Chat", "▦" to "Learn", "⋯" to "More")
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(64.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        items.forEachIndexed { index, item ->
+            val active = selected == index
+            val width by animateDpAsState(if (active) 94.dp else 54.dp, tween(260), label = "navWidth$index")
+            Box(Modifier.padding(horizontal = 3.dp).size(width = width, height = 54.dp).clip(RoundedCornerShape(27.dp)).background(if (active) Soul else Color.Transparent).clickable { onSelect(index) }, contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(item.first, color = if (active) Amber else Soft, fontFamily = Display, fontSize = if (active) 22.sp else 18.sp, lineHeight = 22.sp)
+                    if (active) Text(item.second, color = Ink, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = .3.sp, modifier = Modifier.padding(top = 1.dp))
+                }
+            }
+        }
+    }
+}
 private fun greeting(name: String): String { val hour = java.time.LocalTime.now().hour; val prefix = when { hour < 5 -> "Good night"; hour < 12 -> "Good morning"; hour < 17 -> "Good afternoon"; else -> "Good evening" }; return "$prefix, ${name.ifBlank { "friend" }}" }
 private fun shareCurrentChat(context: Context, session: ChatSession) { val text = buildString { appendLine("KLAR · ${session.title}"); appendLine(); session.messages.forEach { appendLine("${if (it.role == "user") "You" else "KLAR"}: ${it.text}"); appendLine() } }; context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }, "Export chat")) }
 private fun writeExport(context: Context, uri: Uri, text: String) { runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }; Toast.makeText(context, "KLAR chats exported", Toast.LENGTH_SHORT).show() }.onFailure { Toast.makeText(context, "Could not export chats", Toast.LENGTH_SHORT).show() } }

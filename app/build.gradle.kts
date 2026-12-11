@@ -16,9 +16,22 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        create("klarRelease") {
+            val storePath = System.getenv("KLAR_RELEASE_STORE_FILE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("KLAR_RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("KLAR_RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("KLAR_RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            signingConfig = if (System.getenv("KLAR_RELEASE_STORE_FILE").isNullOrBlank()) signingConfigs.getByName("debug") else signingConfigs.getByName("klarRelease")
         }
     }
 
