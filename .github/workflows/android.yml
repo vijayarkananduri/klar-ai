@@ -40,14 +40,15 @@ jobs:
       - name: Prepare release signing
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
+          RELEASE_PASSWORD="$(openssl rand -hex 32)"
           echo "KLAR_RELEASE_STORE_FILE=$RUNNER_TEMP/klar-release.jks" >> "$GITHUB_ENV"
-          echo "KLAR_RELEASE_STORE_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "KLAR_RELEASE_KEY_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "KLAR_RELEASE_STORE_PASSWORD=$RELEASE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KLAR_RELEASE_KEY_PASSWORD=$RELEASE_PASSWORD" >> "$GITHUB_ENV"
           echo "KLAR_RELEASE_KEY_ALIAS=klar-release" >> "$GITHUB_ENV"
           keytool -genkeypair -v \
             -keystore "$RUNNER_TEMP/klar-release.jks" \
-            -storepass "$(grep KLAR_RELEASE_STORE_PASSWORD "$GITHUB_ENV" | cut -d= -f2-)" \
-            -keypass "$(grep KLAR_RELEASE_KEY_PASSWORD "$GITHUB_ENV" | cut -d= -f2-)" \
+            -storepass "$RELEASE_PASSWORD" \
+            -keypass "$RELEASE_PASSWORD" \
             -alias klar-release -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=KLAR, OU=Android, O=KLAR, L=Remote, ST=NA, C=US"
       - name: Build debug APK
